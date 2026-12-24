@@ -65,13 +65,6 @@ const SIDEBAR_CATEGORIES: SidebarCategory[] = [
       { name: 'Interview History', path: ROUTES.INTERVIEW_HISTORY, icon: History },
       { name: 'Achievements', path: ROUTES.ACHIEVEMENTS, icon: Medal },
     ]
-  },
-  {
-    title: 'ACCOUNT & SUPPORT',
-    items: [
-      { name: 'Profile', path: ROUTES.PROFILE, icon: User },
-      { name: 'Support / My Requests', path: '/support', icon: LifeBuoy },
-    ]
   }
 ];
 
@@ -275,6 +268,41 @@ export function DashboardLayout() {
               )}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Account & Support Section (at the bottom) */}
+      <div>
+        <h3 className="px-3 text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
+          ACCOUNT & SUPPORT
+        </h3>
+        <div className="space-y-1">
+          <NavLink
+            to={ROUTES.PROFILE}
+            onClick={() => setIsMobileMenuOpen(false)}
+            className={({ isActive }) => cn(
+              'flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+              isActive
+                ? 'bg-brand-50 text-brand-700'
+                : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+            )}
+          >
+            <User className="h-5 w-5 shrink-0 text-gray-400" />
+            <span>Profile</span>
+          </NavLink>
+          <NavLink
+            to="/support"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className={({ isActive }) => cn(
+              'flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+              isActive
+                ? 'bg-brand-50 text-brand-700'
+                : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+            )}
+          >
+            <LifeBuoy className="h-5 w-5 shrink-0 text-gray-400" />
+            <span>Support / My Requests</span>
+          </NavLink>
         </div>
       </div>
     </div>
