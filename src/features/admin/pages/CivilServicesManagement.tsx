@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Plus, Trash2, Upload, FileSpreadsheet, FileText, CheckCircle2, Loader2
+  Plus, Trash2, Upload, FileSpreadsheet, FileText, CheckCircle2, Loader2, Download
 } from 'lucide-react';
 import { civilServiceService } from '../../../services/civilService.service';
 import type { CivilServicePaper } from '../../../services/civilService.service';
@@ -98,6 +98,22 @@ export const CivilServicesManagement: React.FC = () => {
     }
   };
 
+  const handleDownloadSampleCsv = () => {
+    const csv = [
+      'Question,Option A,Option B,Option C,Option D,Correct Answer,Subject,Explanation',
+      '"Which Article of the Indian Constitution deals with the Election Commission?","Article 324","Article 356","Article 368","Article 280","A","Indian Polity","Article 324 vests superintendence, direction and control of elections in the Election Commission."',
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'civil_services_sample_questions.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const handleDelete = async (paperId: string) => {
     if (!confirm('Delete this paper?')) return;
     try {
@@ -120,12 +136,20 @@ export const CivilServicesManagement: React.FC = () => {
             Manage UPSC / SSC CGL Syllabus PDFs, Previous Year Questions (PDF + XLS/CSV), Guess Papers, and Mains Questions.
           </p>
         </div>
-        <button
-          onClick={() => setShowCreate(!showCreate)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold"
-        >
-          <Plus className="w-4 h-4" /> Add New Paper / Module
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={handleDownloadSampleCsv}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-sm font-semibold"
+          >
+            <Download className="w-4 h-4" /> Sample CSV Template
+          </button>
+          <button
+            onClick={() => setShowCreate(!showCreate)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold"
+          >
+            <Plus className="w-4 h-4" /> Add New Paper / Module
+          </button>
+        </div>
       </div>
 
       {showCreate && (

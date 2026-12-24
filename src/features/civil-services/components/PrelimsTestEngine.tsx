@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Clock, CheckCircle2, XCircle, AlertCircle, Flag, RotateCcw,
-  ChevronLeft, ChevronRight, Award, Target, ArrowLeft
+  ChevronLeft, ChevronRight, Award, Target, ArrowLeft, Bookmark
 } from 'lucide-react';
 import { civilServiceService } from '../../../services/civilService.service';
 import type { CivilServicePaper, PrelimsSubmitResult } from '../../../services/civilService.service';
@@ -27,6 +27,43 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
   const [secondsLeft, setSecondsLeft] = useState(totalSeconds);
   const [submitting, setSubmitting] = useState(false);
   const [report, setReport] = useState<PrelimsSubmitResult | null>(null);
+  const [bookmarkedKeys, setBookmarkedKeys] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('civil_services_bookmarks') || '[]');
+      const map: Record<string, boolean> = {};
+      for (const b of saved) map[b.key] = true;
+      return map;
+    } catch {
+      return {};
+    }
+  });
+
+  const toggleBookmark = (item: PrelimsSubmitResult['review'][number]) => {
+    const key = `${paper._id}_${item.questionIndex}`;
+    try {
+      const saved: any[] = JSON.parse(localStorage.getItem('civil_services_bookmarks') || '[]');
+      const exists = saved.some((b) => b.key === key);
+      const next = exists
+        ? saved.filter((b) => b.key !== key)
+        : [
+            {
+              key,
+              paperTitle: paper.title,
+              questionText: item.questionText,
+              options: item.options,
+              correctOptionIndex: item.correctOptionIndex,
+              explanation: item.explanation,
+              subject: item.subject,
+              savedAt: new Date().toISOString(),
+            },
+            ...saved,
+          ];
+      localStorage.setItem('civil_services_bookmarks', JSON.stringify(next));
+      setBookmarkedKeys((prev) => ({ ...prev, [key]: !exists }));
+    } catch (e) {
+      console.error('Bookmark error:', e);
+    }
+  };
 
   const submittedRef = useRef(false);
 
@@ -236,17 +273,31 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
                 <span className="text-sm font-semibold text-zinc-900 dark:text-white">
                   Q{item.questionNumber}. {item.questionText}
                 </span>
-                <span
-                  className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                    item.status === 'CORRECT'
-                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
-                      : item.status === 'WRONG'
-                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
-                      : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-300'
-                  }`}
-                >
-                  {item.status}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => toggleBookmark(item)}
+                    title="Bookmark for revision"
+                    className={`p-1.5 rounded-lg border transition-colors ${
+                      bookmarkedKeys[`${paper._id}_${item.questionIndex}`]
+                        ? 'bg-amber-50 border-amber-300 text-amber-600 dark:bg-amber-950/40 dark:border-amber-700 dark:text-amber-400'
+                        : 'border-zinc-200 dark:border-zinc-700 text-zinc-400 hover:text-zinc-700'
+                    }`}
+                  >
+                    <Bookmark className="w-3.5 h-3.5" />
+                  </button>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                      item.status === 'CORRECT'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                        : item.status === 'WRONG'
+                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
+                        : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-300'
+                    }`}
+                  >
+                    {item.status}
+                  </span>
+                </div>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-2">

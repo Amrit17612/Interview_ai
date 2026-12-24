@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  FileText, Download, Play, BookOpen, HelpCircle, Sparkles, Eye, X
+  FileText, Download, Play, BookOpen, HelpCircle, Sparkles, Eye, X, BarChart3, Bookmark, Trash2
 } from 'lucide-react';
 import { civilServiceService } from '../../../services/civilService.service';
 import type { CivilServicePaper } from '../../../services/civilService.service';
 import { PrelimsTestEngine } from '../components/PrelimsTestEngine';
 
-type PrelimsTab = 'SYLLABUS' | 'PYQ' | 'SUBJECT_WISE' | 'GUESS_PAPER' | 'PREPARATION';
+type PrelimsTab = 'SYLLABUS' | 'PYQ' | 'SUBJECT_WISE' | 'GUESS_PAPER' | 'PREPARATION' | 'PROGRESS' | 'BOOKMARKS';
 
 const PRELIMS_SUBJECTS = [
   'ALL',
@@ -32,10 +32,12 @@ export const UpscPrelims: React.FC = () => {
   const [activeTestPaper, setActiveTestPaper] = useState<CivilServicePaper | null>(null);
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
   const [pdfTitle, setPdfTitle] = useState<string>('');
+  const [attempts, setAttempts] = useState<any[]>([]);
+  const [bookmarks, setBookmarks] = useState<any[]>([]);
 
   useEffect(() => {
     const tabFromUrl = searchParams.get('tab') as PrelimsTab;
-    if (tabFromUrl && ['SYLLABUS', 'PYQ', 'SUBJECT_WISE', 'GUESS_PAPER', 'PREPARATION'].includes(tabFromUrl)) {
+    if (tabFromUrl && ['SYLLABUS', 'PYQ', 'SUBJECT_WISE', 'GUESS_PAPER', 'PREPARATION', 'PROGRESS', 'BOOKMARKS'].includes(tabFromUrl)) {
       setActiveTab(tabFromUrl);
     }
   }, [searchParams]);
@@ -45,15 +47,27 @@ export const UpscPrelims: React.FC = () => {
     const load = async () => {
       setLoading(true);
       try {
-        const data = await civilServiceService.getPapers({
-          exam: 'UPSC',
-          stage: 'PRELIMS',
-          category: activeTab,
-          subject: activeTab === 'SUBJECT_WISE' ? selectedSubject : undefined,
-        });
-        if (mounted) setPapers(data);
+        if (activeTab === 'PROGRESS') {
+          const data = await civilServiceService.getMyAttempts();
+          if (mounted) setAttempts(data.filter((a: any) => a.stage === 'PRELIMS'));
+        } else if (activeTab === 'BOOKMARKS') {
+          try {
+            const saved = JSON.parse(localStorage.getItem('civil_services_bookmarks') || '[]');
+            if (mounted) setBookmarks(saved);
+          } catch {
+            if (mounted) setBookmarks([]);
+          }
+        } else {
+          const data = await civilServiceService.getPapers({
+            exam: 'UPSC',
+            stage: 'PRELIMS',
+            category: activeTab,
+            subject: activeTab === 'SUBJECT_WISE' ? selectedSubject : undefined,
+          });
+          if (mounted) setPapers(data);
+        }
       } catch (err) {
-        console.error('Failed to load prelims papers:', err);
+        console.error('Failed to load prelims data:', err);
       } finally {
         if (mounted) setLoading(false);
       }
@@ -120,7 +134,15 @@ export const UpscPrelims: React.FC = () => {
     { id: 'SUBJECT_WISE', label: 'Subject-wise', icon: FileText },
     { id: 'GUESS_PAPER', label: 'Guess Papers', icon: Sparkles },
     { id: 'PREPARATION', label: 'Preparation', icon: FileText },
+    { id: 'PROGRESS', label: 'My Progress', icon: BarChart3 },
+    { id: 'BOOKMARKS', label: 'Bookmarks', icon: Bookmark },
   ];
+
+  const removeBookmark = (key: string) => {
+    const next = bookmarks.filter((b) => b.key !== key);
+    setBookmarks(next);
+    localStorage.setItem('civil_services_bookmarks', JSON.stringify(next));
+  };
 
   return (
     <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6">
@@ -180,6 +202,85 @@ export const UpscPrelims: React.FC = () => {
             <div key={i} className="h-48 rounded-2xl bg-zinc-100 dark:bg-zinc-800/60 animate-pulse" />
           ))}
         </div>
+      ) : activeTab === 'PROGRESS' ? (
+        attempts.length === 0 ? (
+          <div className="text-center py-16 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl">
+            <BarChart3 className="w-10 h-10 text-zinc-400 mx-auto mb-3" />
+            <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">No Test Attempts Yet</h3>
+            <p className="text-sm text-zinc-500 mt-1">Complete a Prelims PYQ, Subject-wise, or Guess Paper test to see your analytics.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {attempts.map((att) => (
+              <div
+                key={att._id}
+                className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4"
+              >
+                <div>
+                  <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-1">
+                    {att.paper?.subject || att.paper?.category || 'Prelims Test'}
+                  </div>
+                  <h3 className="font-bold text-zinc-900 dark:text-white">{att.paper?.title || 'Prelims Paper'}</h3>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    {new Date(att.createdAt).toLocaleDateString()} • Correct: {att.correctCount} • Wrong: {att.wrongCount} • Unattempted: {att.unattemptedCount}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <div className="text-xs text-zinc-500">Score</div>
+                    <div className="text-lg font-bold text-zinc-900 dark:text-white">
+                      {att.score} / {att.maxScore}
+                    </div>
+                  </div>
+                  <div className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold text-sm">
+                    {att.accuracy}% Accuracy
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : activeTab === 'BOOKMARKS' ? (
+        bookmarks.length === 0 ? (
+          <div className="text-center py-16 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl">
+            <Bookmark className="w-10 h-10 text-zinc-400 mx-auto mb-3" />
+            <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">No Bookmarked Questions</h3>
+            <p className="text-sm text-zinc-500 mt-1">Bookmark difficult or wrong questions from your test report for quick revision.</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {bookmarks.map((b) => (
+              <div
+                key={b.key}
+                className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                      {b.paperTitle} • {b.subject}
+                    </span>
+                    <p className="text-sm font-semibold text-zinc-900 dark:text-white mt-1">{b.questionText}</p>
+                  </div>
+                  <button
+                    onClick={() => removeBookmark(b.key)}
+                    className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                    title="Remove bookmark"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+                  Correct Answer: {String.fromCharCode(65 + (b.correctOptionIndex ?? 0))}. {b.options?.[b.correctOptionIndex]}
+                </div>
+                {b.explanation && (
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800/50 p-3 rounded-lg">
+                    {b.explanation}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )
       ) : papers.length === 0 ? (
         <div className="text-center py-16 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl">
           <FileText className="w-10 h-10 text-zinc-400 mx-auto mb-3" />

@@ -116,6 +116,11 @@ export const civilServiceService = {
     return res.data.data;
   },
 
+  getMyAttempts: async (): Promise<any[]> => {
+    const res = await apiClient.get<{ success: boolean; data: any[] }>('/civil-services/attempts');
+    return res.data.data || [];
+  },
+
   // Admin endpoints
   getAllPapersAdmin: async (params?: { exam?: string; stage?: string; category?: string }): Promise<CivilServicePaper[]> => {
     const res = await apiClient.get<{ success: boolean; data: CivilServicePaper[] }>('/admin/civil-services/papers', { params });
