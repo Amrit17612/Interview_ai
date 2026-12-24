@@ -16,7 +16,7 @@ export interface CivilServicePaper {
   _id: string;
   exam: string;
   stage: 'PRELIMS' | 'MAINS' | 'INTERVIEW';
-  category: 'SYLLABUS' | 'PYQ' | 'GUESS_PAPER' | 'PREPARATION' | 'MAINS_QUESTION';
+  category: 'SYLLABUS' | 'PYQ' | 'GUESS_PAPER' | 'PREPARATION' | 'SUBJECT_WISE' | 'MAINS_QUESTION';
   title: string;
   year?: number;
   subject?: string;
@@ -74,7 +74,7 @@ export interface MainsEvaluationResult {
 
 export const civilServiceService = {
   // Student endpoints
-  getPapers: async (params: { exam?: string; stage?: string; category?: string }): Promise<CivilServicePaper[]> => {
+  getPapers: async (params: { exam?: string; stage?: string; category?: string; subject?: string }): Promise<CivilServicePaper[]> => {
     const res = await apiClient.get<{ success: boolean; data: CivilServicePaper[] }>('/civil-services/papers', { params });
     return res.data.data || [];
   },

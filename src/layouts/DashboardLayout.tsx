@@ -158,6 +158,7 @@ export function DashboardLayout() {
                   {[
                     { label: 'Syllabus', tab: 'SYLLABUS' },
                     { label: 'Previous Year Question', tab: 'PYQ' },
+                    { label: 'Subject-wise Tests', tab: 'SUBJECT_WISE' },
                     { label: 'Guess Paper', tab: 'GUESS_PAPER' },
                     { label: 'Preparation', tab: 'PREPARATION' },
                   ].map((sub) => (

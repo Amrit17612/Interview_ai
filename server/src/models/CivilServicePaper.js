@@ -26,7 +26,7 @@ const civilServicePaperSchema = new mongoose.Schema({
   },
   category: {
     type: String,
-    enum: ['SYLLABUS', 'PYQ', 'GUESS_PAPER', 'PREPARATION', 'MAINS_QUESTION'],
+    enum: ['SYLLABUS', 'PYQ', 'GUESS_PAPER', 'PREPARATION', 'SUBJECT_WISE', 'MAINS_QUESTION'],
     required: true,
     index: true,
   },

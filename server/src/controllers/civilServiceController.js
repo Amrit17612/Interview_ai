@@ -2,13 +2,14 @@ const CivilServicePaper = require('../models/CivilServicePaper');
 const CivilServiceAttempt = require('../models/CivilServiceAttempt');
 const { GoogleGenAI } = require('@google/genai');
 
-// GET /api/civil-services/papers?exam=UPSC&stage=PRELIMS&category=PYQ
+// GET /api/civil-services/papers?exam=UPSC&stage=PRELIMS&category=PYQ&subject=Polity
 exports.getPapers = async (req, res) => {
   try {
-    const { exam = 'UPSC', stage, category } = req.query;
+    const { exam = 'UPSC', stage, category, subject } = req.query;
     const filter = { exam, active: true };
     if (stage) filter.stage = stage;
     if (category) filter.category = category;
+    if (subject && subject !== 'ALL') filter.subject = subject;
 
     const papers = await CivilServicePaper.find(filter)
       .select('-pdfData -questions.correctOptionIndex -questions.explanation')

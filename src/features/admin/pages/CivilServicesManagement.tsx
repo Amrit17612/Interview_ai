@@ -13,10 +13,10 @@ export const CivilServicesManagement: React.FC = () => {
   // Create form state
   const [exam, setExam] = useState('UPSC');
   const [stage, setStage] = useState<'PRELIMS' | 'MAINS' | 'INTERVIEW'>('PRELIMS');
-  const [category, setCategory] = useState<'SYLLABUS' | 'PYQ' | 'GUESS_PAPER' | 'PREPARATION' | 'MAINS_QUESTION'>('PYQ');
+  const [category, setCategory] = useState<'SYLLABUS' | 'PYQ' | 'SUBJECT_WISE' | 'GUESS_PAPER' | 'PREPARATION' | 'MAINS_QUESTION'>('PYQ');
   const [title, setTitle] = useState('');
   const [year, setYear] = useState('2024');
-  const [subject, setSubject] = useState('General Studies Paper I');
+  const [subject, setSubject] = useState('History');
   const [description, setDescription] = useState('');
   const [durationMinutes, setDurationMinutes] = useState('120');
   const [positiveMarks, setPositiveMarks] = useState('2');
@@ -164,13 +164,14 @@ export const CivilServicesManagement: React.FC = () => {
                 value={category}
                 onChange={(e) =>
                   setCategory(
-                    e.target.value as 'SYLLABUS' | 'PYQ' | 'GUESS_PAPER' | 'PREPARATION' | 'MAINS_QUESTION'
+                    e.target.value as 'SYLLABUS' | 'PYQ' | 'SUBJECT_WISE' | 'GUESS_PAPER' | 'PREPARATION' | 'MAINS_QUESTION'
                   )
                 }
                 className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
               >
                 <option value="SYLLABUS">Syllabus</option>
                 <option value="PYQ">Previous Year Question (PYQ)</option>
+                <option value="SUBJECT_WISE">Subject-wise Test / Material</option>
                 <option value="GUESS_PAPER">Guess Paper</option>
                 <option value="PREPARATION">Preparation Material</option>
                 <option value="MAINS_QUESTION">Mains Question Set</option>
@@ -202,12 +203,28 @@ export const CivilServicesManagement: React.FC = () => {
 
           <div className="grid sm:grid-cols-4 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 mb-1">Subject</label>
-              <input
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Subject / Paper</label>
+              <select
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
-              />
+              >
+                <option value="General Studies Paper I">General Studies Paper I</option>
+                <option value="History">History</option>
+                <option value="Geography">Geography</option>
+                <option value="Indian Polity">Indian Polity</option>
+                <option value="Indian Economy">Indian Economy</option>
+                <option value="Environment & Ecology">Environment & Ecology</option>
+                <option value="Science & Technology">Science & Technology</option>
+                <option value="Current Affairs">Current Affairs</option>
+                <option value="CSAT">CSAT</option>
+                <option value="Essay">Mains: Essay</option>
+                <option value="GS Paper I">Mains: GS Paper I</option>
+                <option value="GS Paper II">Mains: GS Paper II</option>
+                <option value="GS Paper III">Mains: GS Paper III</option>
+                <option value="GS Paper IV (Ethics)">Mains: GS Paper IV (Ethics)</option>
+                <option value="Optional Subject">Mains: Optional Subject</option>
+              </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-500 mb-1">Duration (mins)</label>

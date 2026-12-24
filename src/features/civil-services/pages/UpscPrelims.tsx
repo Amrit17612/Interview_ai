@@ -7,13 +7,26 @@ import { civilServiceService } from '../../../services/civilService.service';
 import type { CivilServicePaper } from '../../../services/civilService.service';
 import { PrelimsTestEngine } from '../components/PrelimsTestEngine';
 
-type PrelimsTab = 'SYLLABUS' | 'PYQ' | 'GUESS_PAPER' | 'PREPARATION';
+type PrelimsTab = 'SYLLABUS' | 'PYQ' | 'SUBJECT_WISE' | 'GUESS_PAPER' | 'PREPARATION';
+
+const PRELIMS_SUBJECTS = [
+  'ALL',
+  'History',
+  'Geography',
+  'Indian Polity',
+  'Indian Economy',
+  'Environment & Ecology',
+  'Science & Technology',
+  'Current Affairs',
+  'CSAT',
+];
 
 export const UpscPrelims: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') as PrelimsTab) || 'PYQ';
 
   const [activeTab, setActiveTab] = useState<PrelimsTab>(initialTab);
+  const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
   const [papers, setPapers] = useState<CivilServicePaper[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTestPaper, setActiveTestPaper] = useState<CivilServicePaper | null>(null);
@@ -22,7 +35,7 @@ export const UpscPrelims: React.FC = () => {
 
   useEffect(() => {
     const tabFromUrl = searchParams.get('tab') as PrelimsTab;
-    if (tabFromUrl && ['SYLLABUS', 'PYQ', 'GUESS_PAPER', 'PREPARATION'].includes(tabFromUrl)) {
+    if (tabFromUrl && ['SYLLABUS', 'PYQ', 'SUBJECT_WISE', 'GUESS_PAPER', 'PREPARATION'].includes(tabFromUrl)) {
       setActiveTab(tabFromUrl);
     }
   }, [searchParams]);
@@ -36,6 +49,7 @@ export const UpscPrelims: React.FC = () => {
           exam: 'UPSC',
           stage: 'PRELIMS',
           category: activeTab,
+          subject: activeTab === 'SUBJECT_WISE' ? selectedSubject : undefined,
         });
         if (mounted) setPapers(data);
       } catch (err) {
@@ -48,7 +62,7 @@ export const UpscPrelims: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [activeTab]);
+  }, [activeTab, selectedSubject]);
 
   const handleTabChange = (tab: PrelimsTab) => {
     setActiveTab(tab);
@@ -103,6 +117,7 @@ export const UpscPrelims: React.FC = () => {
   const tabs: Array<{ id: PrelimsTab; label: string; icon: React.ElementType }> = [
     { id: 'SYLLABUS', label: 'Syllabus', icon: BookOpen },
     { id: 'PYQ', label: 'Previous Year Questions', icon: HelpCircle },
+    { id: 'SUBJECT_WISE', label: 'Subject-wise', icon: FileText },
     { id: 'GUESS_PAPER', label: 'Guess Papers', icon: Sparkles },
     { id: 'PREPARATION', label: 'Preparation', icon: FileText },
   ];
@@ -139,6 +154,24 @@ export const UpscPrelims: React.FC = () => {
           );
         })}
       </div>
+
+      {activeTab === 'SUBJECT_WISE' && (
+        <div className="flex flex-wrap gap-2">
+          {PRELIMS_SUBJECTS.map((subj) => (
+            <button
+              key={subj}
+              onClick={() => setSelectedSubject(subj)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                selectedSubject === subj
+                  ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-700'
+                  : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+              }`}
+            >
+              {subj === 'ALL' ? 'All Subjects' : subj}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Content */}
       {loading ? (
@@ -199,7 +232,7 @@ export const UpscPrelims: React.FC = () => {
                   </>
                 )}
 
-                {(activeTab === 'PYQ' || activeTab === 'GUESS_PAPER') && (paper.questionCount ?? 0) > 0 && (
+                {(activeTab === 'PYQ' || activeTab === 'GUESS_PAPER' || activeTab === 'SUBJECT_WISE') && (paper.questionCount ?? 0) > 0 && (
                   <button
                     onClick={() => handleStartTest(paper._id)}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold ml-auto"

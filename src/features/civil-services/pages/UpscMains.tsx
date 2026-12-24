@@ -3,8 +3,19 @@ import { PenTool, Sparkles, CheckCircle2, FileText, Loader2 } from 'lucide-react
 import { civilServiceService } from '../../../services/civilService.service';
 import type { CivilServicePaper, MainsEvaluationResult } from '../../../services/civilService.service';
 
+const MAINS_PAPERS = [
+  'ALL',
+  'Essay',
+  'GS Paper I',
+  'GS Paper II',
+  'GS Paper III',
+  'GS Paper IV (Ethics)',
+  'Optional Subject',
+];
+
 export const UpscMains: React.FC = () => {
   const [papers, setPapers] = useState<CivilServicePaper[]>([]);
+  const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
   const [loading, setLoading] = useState(true);
   const [selectedPaperId, setSelectedPaperId] = useState<string>('');
   const [selectedQuestionIdx, setSelectedQuestionIdx] = useState<number>(0);
@@ -17,10 +28,16 @@ export const UpscMains: React.FC = () => {
     const load = async () => {
       setLoading(true);
       try {
-        const data = await civilServiceService.getPapers({ exam: 'UPSC', stage: 'MAINS' });
+        const data = await civilServiceService.getPapers({
+          exam: 'UPSC',
+          stage: 'MAINS',
+          subject: selectedSubject,
+        });
         setPapers(data);
         if (data.length > 0) {
           setSelectedPaperId(data[0]._id);
+        } else {
+          setSelectedPaperId('');
         }
       } catch (err) {
         console.error('Failed to load Mains papers:', err);
@@ -29,7 +46,7 @@ export const UpscMains: React.FC = () => {
       }
     };
     load();
-  }, []);
+  }, [selectedSubject]);
 
   const currentPaper = papers.find((p) => p._id === selectedPaperId);
   const questions = currentPaper?.questions || [];
@@ -68,6 +85,25 @@ export const UpscMains: React.FC = () => {
         <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
           Practice GS & Essay questions and get instant UPSC-standard evaluation powered by Gemini AI.
         </p>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {MAINS_PAPERS.map((subj) => (
+          <button
+            key={subj}
+            onClick={() => {
+              setSelectedSubject(subj);
+              setEvaluation(null);
+            }}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+              selectedSubject === subj
+                ? 'bg-indigo-600 text-white'
+                : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+            }`}
+          >
+            {subj === 'ALL' ? 'All Papers' : subj}
+          </button>
+        ))}
       </div>
 
       {loading ? (
