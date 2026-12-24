@@ -118,8 +118,6 @@ export const UpscInterview: React.FC = () => {
                 className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm text-zinc-900 dark:text-white"
               >
                 <option value="UPSC">UPSC Civil Services</option>
-                <option value="SSC_CGL">SSC CGL</option>
-                <option value="STATE_PCS">State PCS</option>
               </select>
             </div>
 
