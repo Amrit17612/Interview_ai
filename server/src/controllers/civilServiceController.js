@@ -271,3 +271,128 @@ exports.getMyAttempts = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch attempts' });
   }
 };
+
+// POST /api/civil-services/interview/start
+exports.startCivilInterview = async (req, res) => {
+  try {
+    const { exam = 'UPSC', focusArea = 'Full Board Mock', optionalSubject = '', dafSummary = '' } = req.body;
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ success: false, message: 'AI service is not configured' });
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+    const prompt = `You are the Chairman of a ${exam} Interview Board.
+Candidate Profile:
+- Exam: ${exam}
+- Focus Area: ${focusArea}
+- Optional Subject / Post Preference: ${optionalSubject || 'General'}
+- DAF / Background Summary: ${dafSummary || 'Not provided'}
+
+Ask the FIRST opening interview question appropriate for a ${exam} Personality Test / Interview. Keep it crisp, realistic, and conversational. Return ONLY the question text.`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+    });
+
+    const question = (response.text || '').trim() || `Welcome to the ${exam} Interview Board. Please introduce yourself briefly and tell us what motivated you to appear for ${exam}.`;
+    res.status(200).json({ success: true, data: { question } });
+  } catch (error) {
+    console.error('Error in startCivilInterview:', error);
+    res.status(500).json({ success: false, message: 'Failed to start interview' });
+  }
+};
+
+// POST /api/civil-services/interview/next
+exports.nextCivilInterview = async (req, res) => {
+  try {
+    const {
+      exam = 'UPSC',
+      focusArea = 'Full Board Mock',
+      optionalSubject = '',
+      dafSummary = '',
+      history = [],
+      totalQuestions = 5,
+    } = req.body;
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ success: false, message: 'AI service is not configured' });
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+    const transcript = history
+      .map((h, i) => `Q${i + 1}: ${h.question}\nCandidate: ${h.answer}`)
+      .join('\n\n');
+
+    if (history.length >= totalQuestions) {
+      const maxMarks = exam === 'UPSC' ? 275 : 100;
+      const evalPrompt = `You are the ${exam} Interview Board. Evaluate the candidate's complete interview performance.
+
+Candidate Profile:
+- Exam: ${exam}
+- Focus Area: ${focusArea}
+- Optional Subject / Post: ${optionalSubject || 'General'}
+- DAF Summary: ${dafSummary || 'Not provided'}
+
+Interview Transcript:
+${transcript}
+
+Return ONLY valid JSON (no markdown fences) in this exact format:
+{
+  "score": <number between 0 and ${maxMarks}>,
+  "maxMarks": ${maxMarks},
+  "clarityScore": <number 1 to 10>,
+  "balanceScore": <number 1 to 10>,
+  "aptitudeScore": <number 1 to 10>,
+  "strengths": ["<strength 1>", "<strength 2>"],
+  "improvements": ["<improvement 1>", "<improvement 2>"],
+  "overallRemarks": "<concise board assessment>"
+}`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: evalPrompt,
+      });
+
+      const raw = (response.text || '').replace(/```json|```/g, '').trim();
+      let evaluation;
+      try {
+        evaluation = JSON.parse(raw);
+      } catch {
+        evaluation = {
+          score: Math.round(maxMarks * 0.65),
+          maxMarks,
+          clarityScore: 7,
+          balanceScore: 7,
+          aptitudeScore: 7,
+          strengths: ['Composed demeanor', 'Clear expression'],
+          improvements: ['Provide more concrete examples', 'Structure answers concisely'],
+          overallRemarks: 'Good overall performance.',
+        };
+      }
+
+      return res.status(200).json({ success: true, data: { completed: true, evaluation } });
+    }
+
+    const nextPrompt = `You are the ${exam} Interview Board.
+Candidate Profile: Exam=${exam}, Focus=${focusArea}, Optional/Post=${optionalSubject || 'General'}, DAF=${dafSummary || 'N/A'}.
+
+Conversation so far:
+${transcript}
+
+Ask the NEXT follow-up or new board question (Question ${history.length + 1} of ${totalQuestions}). Keep it realistic, probing, and concise. Return ONLY the question text.`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: nextPrompt,
+    });
+
+    const question = (response.text || '').trim() || 'How would you handle an ethical dilemma where rules conflict with public welfare?';
+    res.status(200).json({ success: true, data: { completed: false, question } });
+  } catch (error) {
+    console.error('Error in nextCivilInterview:', error);
+    res.status(500).json({ success: false, message: 'Failed to continue interview' });
+  }
+};

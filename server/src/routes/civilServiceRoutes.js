@@ -8,6 +8,8 @@ const {
   submitPrelimsAttempt,
   evaluateMainsAnswer,
   getMyAttempts,
+  startCivilInterview,
+  nextCivilInterview,
 } = require('../controllers/civilServiceController');
 
 router.use(protect);
@@ -18,5 +20,7 @@ router.get('/papers/:id/pdf', getPaperPdf);
 router.post('/papers/:id/submit', submitPrelimsAttempt);
 router.post('/mains/evaluate', evaluateMainsAnswer);
 router.get('/attempts', getMyAttempts);
+router.post('/interview/start', startCivilInterview);
+router.post('/interview/next', nextCivilInterview);
 
 module.exports = router;

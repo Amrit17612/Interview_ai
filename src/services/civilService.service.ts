@@ -157,4 +157,42 @@ export const civilServiceService = {
     );
     return res.data;
   },
+
+  startCivilInterview: async (payload: {
+    exam: string;
+    focusArea: string;
+    optionalSubject: string;
+    dafSummary: string;
+  }): Promise<{ question: string }> => {
+    const res = await apiClient.post<{ success: boolean; data: { question: string } }>(
+      '/civil-services/interview/start',
+      payload
+    );
+    return res.data.data;
+  },
+
+  nextCivilInterview: async (payload: {
+    exam: string;
+    focusArea: string;
+    optionalSubject: string;
+    dafSummary: string;
+    history: Array<{ question: string; answer: string }>;
+    totalQuestions: number;
+  }): Promise<{
+    completed: boolean;
+    question?: string;
+    evaluation?: {
+      score: number;
+      maxMarks: number;
+      clarityScore: number;
+      balanceScore: number;
+      aptitudeScore: number;
+      strengths: string[];
+      improvements: string[];
+      overallRemarks: string;
+    };
+  }> => {
+    const res = await apiClient.post('/civil-services/interview/next', payload);
+    return res.data.data;
+  },
 };
