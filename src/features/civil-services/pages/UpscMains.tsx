@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { PenTool, Sparkles, CheckCircle2, FileText, Loader2 } from 'lucide-react';
+import { PenTool, Sparkles, CheckCircle2, FileText, Loader2, BarChart3 } from 'lucide-react';
 import { civilServiceService } from '../../../services/civilService.service';
 import type { CivilServicePaper, MainsEvaluationResult } from '../../../services/civilService.service';
 
@@ -23,6 +23,22 @@ export const UpscMains: React.FC = () => {
   const [answerText, setAnswerText] = useState('');
   const [evaluating, setEvaluating] = useState(false);
   const [evaluation, setEvaluation] = useState<MainsEvaluationResult | null>(null);
+  const [viewMode, setViewMode] = useState<'PRACTICE' | 'PROGRESS'>('PRACTICE');
+  const [mainsAttempts, setMainsAttempts] = useState<any[]>([]);
+  const [loadingProgress, setLoadingProgress] = useState(false);
+
+  const loadProgress = async () => {
+    setViewMode('PROGRESS');
+    setLoadingProgress(true);
+    try {
+      const data = await civilServiceService.getMyAttempts();
+      setMainsAttempts(data.filter((a: any) => a.stage === 'MAINS'));
+    } catch (err) {
+      console.error('Failed to load Mains progress:', err);
+    } finally {
+      setLoadingProgress(false);
+    }
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -78,14 +94,75 @@ export const UpscMains: React.FC = () => {
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white">
-          UPSC Civil Services — Mains Answer Writing
-        </h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-          Practice GS & Essay questions and get instant UPSC-standard evaluation powered by Gemini AI.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white">
+            UPSC Civil Services — Mains Answer Writing
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+            Practice GS & Essay questions and get instant UPSC-standard evaluation powered by Gemini AI.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setViewMode('PRACTICE')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold ${
+              viewMode === 'PRACTICE'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
+            }`}
+          >
+            <PenTool className="w-4 h-4" /> Practice
+          </button>
+          <button
+            onClick={loadProgress}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold ${
+              viewMode === 'PROGRESS'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
+            }`}
+          >
+            <BarChart3 className="w-4 h-4" /> My Progress
+          </button>
+        </div>
       </div>
+
+      {viewMode === 'PROGRESS' ? (
+        loadingProgress ? (
+          <div className="h-48 rounded-2xl bg-zinc-100 dark:bg-zinc-800/60 animate-pulse" />
+        ) : mainsAttempts.length === 0 ? (
+          <div className="text-center py-16 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl">
+            <BarChart3 className="w-10 h-10 text-zinc-400 mx-auto mb-3" />
+            <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">No Mains Attempts Yet</h3>
+            <p className="text-sm text-zinc-500 mt-1">Submit a Mains answer for AI evaluation to track your progress here.</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {mainsAttempts.map((att) => (
+              <div
+                key={att._id}
+                className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                    {att.paper?.title || 'Mains Paper'} • {new Date(att.createdAt).toLocaleDateString()}
+                  </span>
+                  <span className="px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold text-xs">
+                    Score: {att.aiEvaluation?.score ?? 0} / {att.aiEvaluation?.maxMarks ?? 10} • {att.wordCount} words
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-zinc-900 dark:text-white">{att.questionText}</p>
+                {att.aiEvaluation?.overallRemarks && (
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    <strong>Remarks:</strong> {att.aiEvaluation.overallRemarks}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
+        <>
 
       <div className="flex flex-wrap gap-2">
         {MAINS_PAPERS.map((subj) => (
@@ -258,6 +335,8 @@ export const UpscMains: React.FC = () => {
             )}
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );
