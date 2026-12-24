@@ -86,10 +86,14 @@ app.use('/api/bundles', bundleRoutes);
 const supportRoutes = require('./routes/supportRoutes');
 const adminSupportRoutes = require('./routes/adminSupportRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const civilServiceRoutes = require('./routes/civilServiceRoutes');
+const adminCivilServiceRoutes = require('./routes/adminCivilServiceRoutes');
 
 app.use('/api/support', supportRoutes);
 app.use('/api/admin/support', adminSupportRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/civil-services', civilServiceRoutes);
+app.use('/api/admin/civil-services', adminCivilServiceRoutes);
 
 const mongoose = require('mongoose');
 

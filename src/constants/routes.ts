@@ -117,6 +117,12 @@ export const ROUTES = {
   CREDITS: '/credits',
   CREDITS_REFERRAL: '/credits/referral',
 
+  // Civil Services
+  UPSC_PRELIMS: '/civil-services/upsc/prelims',
+  UPSC_MAINS: '/civil-services/upsc/mains',
+  UPSC_INTERVIEW: '/civil-services/upsc/interview',
+  ADMIN_CIVIL_SERVICES: '/admin/civil-services',
+
   // System
   COMING_SOON: '/coming-soon',
   MAINTENANCE: '/maintenance',

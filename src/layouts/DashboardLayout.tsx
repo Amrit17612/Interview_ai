@@ -16,7 +16,10 @@ import {
   Medal,
   Lock,
   ShoppingBag,
-  LifeBuoy
+  LifeBuoy,
+  GraduationCap,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -74,6 +77,8 @@ const SIDEBAR_CATEGORIES: SidebarCategory[] = [
 
 export function DashboardLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [upscOpen, setUpscOpen] = useState(false);
+  const [prelimsOpen, setPrelimsOpen] = useState(false);
   const { user, logout } = useAuth();
 
   const handleLogout = async () => {
@@ -118,6 +123,81 @@ export function DashboardLayout() {
           </div>
         </div>
       ))}
+
+      {/* Civil Services Section */}
+      <div>
+        <h3 className="px-3 text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
+          CIVIL SERVICES
+        </h3>
+        <div className="space-y-1">
+          <button
+            type="button"
+            onClick={() => setUpscOpen((prev) => !prev)}
+            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+          >
+            <span className="flex items-center space-x-3">
+              <GraduationCap className="h-5 w-5 shrink-0 text-gray-400" />
+              <span>UPSC</span>
+            </span>
+            {upscOpen ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
+          </button>
+
+          {upscOpen && (
+            <div className="pl-5 space-y-1">
+              <button
+                type="button"
+                onClick={() => setPrelimsOpen((prev) => !prev)}
+                className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+              >
+                <span>Prelims</span>
+                {prelimsOpen ? <ChevronDown className="h-3.5 w-3.5 text-gray-400" /> : <ChevronRight className="h-3.5 w-3.5 text-gray-400" />}
+              </button>
+
+              {prelimsOpen && (
+                <div className="pl-4 space-y-1 border-l border-gray-200 ml-2">
+                  {[
+                    { label: 'Syllabus', tab: 'SYLLABUS' },
+                    { label: 'Previous Year Question', tab: 'PYQ' },
+                    { label: 'Guess Paper', tab: 'GUESS_PAPER' },
+                    { label: 'Preparation', tab: 'PREPARATION' },
+                  ].map((sub) => (
+                    <NavLink
+                      key={sub.tab}
+                      to={`${ROUTES.UPSC_PRELIMS}?tab=${sub.tab}`}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block rounded-lg px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+                    >
+                      {sub.label}
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+
+              <NavLink
+                to={ROUTES.UPSC_MAINS}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={({ isActive }) => cn(
+                  'block rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+                  isActive ? 'bg-brand-50 text-brand-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                )}
+              >
+                Mains
+              </NavLink>
+
+              <NavLink
+                to={ROUTES.UPSC_INTERVIEW}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={({ isActive }) => cn(
+                  'block rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+                  isActive ? 'bg-brand-50 text-brand-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                )}
+              >
+                Interview
+              </NavLink>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 

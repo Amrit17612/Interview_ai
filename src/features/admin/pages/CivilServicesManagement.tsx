@@ -1,0 +1,357 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Plus, Trash2, Upload, FileSpreadsheet, FileText, CheckCircle2, Loader2
+} from 'lucide-react';
+import { civilServiceService } from '../../../services/civilService.service';
+import type { CivilServicePaper } from '../../../services/civilService.service';
+
+export const CivilServicesManagement: React.FC = () => {
+  const [papers, setPapers] = useState<CivilServicePaper[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+
+  // Create form state
+  const [exam, setExam] = useState('UPSC');
+  const [stage, setStage] = useState<'PRELIMS' | 'MAINS' | 'INTERVIEW'>('PRELIMS');
+  const [category, setCategory] = useState<'SYLLABUS' | 'PYQ' | 'GUESS_PAPER' | 'PREPARATION' | 'MAINS_QUESTION'>('PYQ');
+  const [title, setTitle] = useState('');
+  const [year, setYear] = useState('2024');
+  const [subject, setSubject] = useState('General Studies Paper I');
+  const [description, setDescription] = useState('');
+  const [durationMinutes, setDurationMinutes] = useState('120');
+  const [positiveMarks, setPositiveMarks] = useState('2');
+  const [negativeMarks, setNegativeMarks] = useState('0.66');
+  const [creating, setCreating] = useState(false);
+
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+
+  const loadPapers = async () => {
+    setLoading(true);
+    try {
+      const data = await civilServiceService.getAllPapersAdmin();
+      setPapers(data);
+    } catch (err) {
+      console.error('Failed to load papers:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPapers();
+  }, []);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    setCreating(true);
+    try {
+      await civilServiceService.createPaper({
+        exam,
+        stage,
+        category,
+        title: title.trim(),
+        year: year ? Number(year) : undefined,
+        subject: subject.trim(),
+        description: description.trim(),
+        durationMinutes: Number(durationMinutes) || 120,
+        positiveMarks: Number(positiveMarks) || 2,
+        negativeMarks: Number(negativeMarks) || 0.66,
+      });
+      setTitle('');
+      setDescription('');
+      setShowCreate(false);
+      await loadPapers();
+    } catch (err) {
+      console.error('Create failed:', err);
+      alert('Failed to create paper');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handlePdfUpload = async (paperId: string, file: File) => {
+    setUploadingId(paperId);
+    try {
+      await civilServiceService.uploadPaperPdf(paperId, file);
+      await loadPapers();
+      alert('PDF uploaded successfully!');
+    } catch (err) {
+      console.error('PDF upload failed:', err);
+      alert('Failed to upload PDF');
+    } finally {
+      setUploadingId(null);
+    }
+  };
+
+  const handleBulkUpload = async (paperId: string, file: File) => {
+    setUploadingId(paperId);
+    try {
+      const res = await civilServiceService.bulkUploadQuestions(paperId, file);
+      await loadPapers();
+      alert(res.message || 'Questions uploaded successfully!');
+    } catch (err) {
+      console.error('Bulk upload failed:', err);
+      alert('Failed to upload Excel/CSV questions. Check column names: Question, Option A, Option B, Option C, Option D, Correct Answer, Explanation.');
+    } finally {
+      setUploadingId(null);
+    }
+  };
+
+  const handleDelete = async (paperId: string) => {
+    if (!confirm('Delete this paper?')) return;
+    try {
+      await civilServiceService.deletePaper(paperId);
+      await loadPapers();
+    } catch (err) {
+      console.error('Delete failed:', err);
+      alert('Failed to delete paper');
+    }
+  };
+
+  return (
+    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">
+            Civil Services Management
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            Manage UPSC / SSC CGL Syllabus PDFs, Previous Year Questions (PDF + XLS/CSV), Guess Papers, and Mains Questions.
+          </p>
+        </div>
+        <button
+          onClick={() => setShowCreate(!showCreate)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold"
+        >
+          <Plus className="w-4 h-4" /> Add New Paper / Module
+        </button>
+      </div>
+
+      {showCreate && (
+        <form
+          onSubmit={handleCreate}
+          className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 space-y-4 shadow-sm"
+        >
+          <h2 className="font-bold text-zinc-900 dark:text-white">Create Civil Services Paper / Resource</h2>
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Exam</label>
+              <select
+                value={exam}
+                onChange={(e) => setExam(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              >
+                <option value="UPSC">UPSC</option>
+                <option value="SSC_CGL">SSC CGL</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Stage</label>
+              <select
+                value={stage}
+                onChange={(e) => setStage(e.target.value as 'PRELIMS' | 'MAINS' | 'INTERVIEW')}
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              >
+                <option value="PRELIMS">Prelims</option>
+                <option value="MAINS">Mains</option>
+                <option value="INTERVIEW">Interview</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Category</label>
+              <select
+                value={category}
+                onChange={(e) =>
+                  setCategory(
+                    e.target.value as 'SYLLABUS' | 'PYQ' | 'GUESS_PAPER' | 'PREPARATION' | 'MAINS_QUESTION'
+                  )
+                }
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              >
+                <option value="SYLLABUS">Syllabus</option>
+                <option value="PYQ">Previous Year Question (PYQ)</option>
+                <option value="GUESS_PAPER">Guess Paper</option>
+                <option value="PREPARATION">Preparation Material</option>
+                <option value="MAINS_QUESTION">Mains Question Set</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Title *</label>
+              <input
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., UPSC Prelims GS Paper I - 2023"
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Year</label>
+              <input
+                type="number"
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Subject</label>
+              <input
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Duration (mins)</label>
+              <input
+                type="number"
+                value={durationMinutes}
+                onChange={(e) => setDurationMinutes(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Positive Marks</label>
+              <input
+                type="number"
+                step="0.01"
+                value={positiveMarks}
+                onChange={(e) => setPositiveMarks(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Negative Marks</label>
+              <input
+                type="number"
+                step="0.01"
+                value={negativeMarks}
+                onChange={(e) => setNegativeMarks(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-zinc-500 mb-1">Description</label>
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Optional description..."
+              className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCreate(false)}
+              className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={creating}
+              className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold disabled:opacity-50"
+            >
+              {creating ? 'Creating...' : 'Create Paper'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Papers List */}
+      {loading ? (
+        <div className="h-48 rounded-2xl bg-zinc-100 dark:bg-zinc-800/60 animate-pulse" />
+      ) : papers.length === 0 ? (
+        <div className="text-center py-14 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm text-zinc-500">
+          No Civil Services papers created yet. Click "Add New Paper / Module" to get started.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {papers.map((p) => (
+            <div
+              key={p._id}
+              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4"
+            >
+              <div>
+                <div className="flex items-center gap-2 text-xs font-semibold mb-1">
+                  <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
+                    {p.exam} • {p.stage}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                    {p.category}
+                  </span>
+                  {p.year && <span className="text-zinc-500">{p.year}</span>}
+                </div>
+                <h3 className="font-bold text-zinc-900 dark:text-white">{p.title}</h3>
+                <div className="text-xs text-zinc-500 mt-1 flex items-center gap-3">
+                  <span>{p.questionCount || 0} Questions</span>
+                  <span>•</span>
+                  <span className="inline-flex items-center gap-1">
+                    {p.hasPdf ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> PDF Attached
+                      </>
+                    ) : (
+                      'No PDF'
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {uploadingId === p._id && <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />}
+
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                  <FileText className="w-3.5 h-3.5" />
+                  <Upload className="w-3 h-3" /> Upload PDF
+                  <input
+                    type="file"
+                    accept="application/pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handlePdfUpload(p._id, f);
+                    }}
+                  />
+                </label>
+
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <Upload className="w-3 h-3" /> Upload XLS/CSV
+                  <input
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleBulkUpload(p._id, f);
+                    }}
+                  />
+                </label>
+
+                <button
+                  onClick={() => handleDelete(p._id)}
+                  className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                  title="Delete"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};

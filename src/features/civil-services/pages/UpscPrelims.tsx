@@ -1,0 +1,238 @@
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  FileText, Download, Play, BookOpen, HelpCircle, Sparkles, Eye, X
+} from 'lucide-react';
+import { civilServiceService } from '../../../services/civilService.service';
+import type { CivilServicePaper } from '../../../services/civilService.service';
+import { PrelimsTestEngine } from '../components/PrelimsTestEngine';
+
+type PrelimsTab = 'SYLLABUS' | 'PYQ' | 'GUESS_PAPER' | 'PREPARATION';
+
+export const UpscPrelims: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') as PrelimsTab) || 'PYQ';
+
+  const [activeTab, setActiveTab] = useState<PrelimsTab>(initialTab);
+  const [papers, setPapers] = useState<CivilServicePaper[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTestPaper, setActiveTestPaper] = useState<CivilServicePaper | null>(null);
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
+  const [pdfTitle, setPdfTitle] = useState<string>('');
+
+  useEffect(() => {
+    const tabFromUrl = searchParams.get('tab') as PrelimsTab;
+    if (tabFromUrl && ['SYLLABUS', 'PYQ', 'GUESS_PAPER', 'PREPARATION'].includes(tabFromUrl)) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const data = await civilServiceService.getPapers({
+          exam: 'UPSC',
+          stage: 'PRELIMS',
+          category: activeTab,
+        });
+        if (mounted) setPapers(data);
+      } catch (err) {
+        console.error('Failed to load prelims papers:', err);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, [activeTab]);
+
+  const handleTabChange = (tab: PrelimsTab) => {
+    setActiveTab(tab);
+    setSearchParams({ tab });
+  };
+
+  const handleStartTest = async (paperId: string) => {
+    try {
+      const fullPaper = await civilServiceService.getPaperById(paperId);
+      setActiveTestPaper(fullPaper);
+    } catch (err) {
+      console.error('Failed to load test:', err);
+      alert('Failed to load test paper.');
+    }
+  };
+
+  const handleViewPdf = async (paper: CivilServicePaper) => {
+    try {
+      const url = await civilServiceService.fetchPdfBlobUrl(paper._id, false);
+      setPdfPreviewUrl(url);
+      setPdfTitle(paper.title);
+    } catch (err) {
+      console.error('Failed to load PDF:', err);
+      alert('PDF not available for this item.');
+    }
+  };
+
+  const handleDownloadPdf = async (paper: CivilServicePaper) => {
+    try {
+      const url = await civilServiceService.fetchPdfBlobUrl(paper._id, true);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = paper.pdfFileName || `${paper.title}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Failed to download PDF:', err);
+      alert('Failed to download PDF.');
+    }
+  };
+
+  if (activeTestPaper) {
+    return (
+      <div className="p-4 sm:p-6">
+        <PrelimsTestEngine paper={activeTestPaper} onExit={() => setActiveTestPaper(null)} />
+      </div>
+    );
+  }
+
+  const tabs: Array<{ id: PrelimsTab; label: string; icon: React.ElementType }> = [
+    { id: 'SYLLABUS', label: 'Syllabus', icon: BookOpen },
+    { id: 'PYQ', label: 'Previous Year Questions', icon: HelpCircle },
+    { id: 'GUESS_PAPER', label: 'Guess Papers', icon: Sparkles },
+    { id: 'PREPARATION', label: 'Preparation', icon: FileText },
+  ];
+
+  return (
+    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white">
+          UPSC Civil Services — Prelims
+        </h1>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          Syllabus PDFs, 5+ Years Previous Year Questions (PDF & Timed MCQ Tests), Guess Papers, and Preparation Material.
+        </p>
+      </div>
+
+      {/* Sub-category Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-3">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => handleTabChange(tab.id)}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                isActive
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-zinc-100 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Content */}
+      {loading ? (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-48 rounded-2xl bg-zinc-100 dark:bg-zinc-800/60 animate-pulse" />
+          ))}
+        </div>
+      ) : papers.length === 0 ? (
+        <div className="text-center py-16 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl">
+          <FileText className="w-10 h-10 text-zinc-400 mx-auto mb-3" />
+          <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">No Content Available Yet</h3>
+          <p className="text-sm text-zinc-500 mt-1">
+            Admin has not uploaded any {activeTab.replace('_', ' ').toLowerCase()} items yet.
+          </p>
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {papers.map((paper) => (
+            <div
+              key={paper._id}
+              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-4 hover:border-indigo-400 dark:hover:border-indigo-600 transition-colors"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
+                    {paper.year ? `Year ${paper.year}` : paper.subject || activeTab}
+                  </span>
+                  {(paper.questionCount ?? 0) > 0 && (
+                    <span className="text-xs text-zinc-500 font-medium">
+                      {paper.questionCount} MCQs • {paper.durationMinutes}m
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-lg font-bold text-zinc-900 dark:text-white">{paper.title}</h3>
+                {paper.description && (
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 line-clamp-2">
+                    {paper.description}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                {paper.hasPdf && (
+                  <>
+                    <button
+                      onClick={() => handleViewPdf(paper)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> View PDF
+                    </button>
+                    <button
+                      onClick={() => handleDownloadPdf(paper)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Download
+                    </button>
+                  </>
+                )}
+
+                {(activeTab === 'PYQ' || activeTab === 'GUESS_PAPER') && (paper.questionCount ?? 0) > 0 && (
+                  <button
+                    onClick={() => handleStartTest(paper._id)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold ml-auto"
+                  >
+                    <Play className="w-3.5 h-3.5" /> Start Test
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* PDF Viewer Modal */}
+      {pdfPreviewUrl && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl w-full max-w-5xl h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800">
+              <h3 className="font-bold text-zinc-900 dark:text-white truncate">{pdfTitle}</h3>
+              <button
+                onClick={() => {
+                  URL.revokeObjectURL(pdfPreviewUrl);
+                  setPdfPreviewUrl(null);
+                }}
+                className="p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <iframe src={pdfPreviewUrl} title={pdfTitle} className="w-full flex-1 border-0" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

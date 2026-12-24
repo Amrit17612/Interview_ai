@@ -102,6 +102,7 @@ function AdminSidebar({ onClose }: { onClose: () => void }) {
         { name: 'Company Bundles', icon: BookOpen, href: ROUTES.ADMIN_COMPANY_BUNDLES },
         { name: 'Domain Bundles', icon: BookOpen, href: ROUTES.ADMIN_DOMAIN_BUNDLES },
         { name: 'Question Library', icon: BookOpen, href: ROUTES.ADMIN_QUESTIONS },
+        { name: 'Civil Services', icon: BookOpen, href: ROUTES.ADMIN_CIVIL_SERVICES },
         { name: 'Interview Templates', icon: Settings, href: ROUTES.ADMIN_TEMPLATES },
       ],
     },
