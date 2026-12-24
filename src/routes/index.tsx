@@ -39,6 +39,7 @@ const ExplorePackDetails = Loadable(lazy(() => import('../features/landing/pages
 const UpscPrelims = Loadable(lazy(() => import('../features/civil-services/pages/UpscPrelims').then(m => ({ default: m.UpscPrelims }))));
 const UpscMains = Loadable(lazy(() => import('../features/civil-services/pages/UpscMains').then(m => ({ default: m.UpscMains }))));
 const UpscInterview = Loadable(lazy(() => import('../features/civil-services/pages/UpscInterview').then(m => ({ default: m.UpscInterview }))));
+const SscCglExam = Loadable(lazy(() => import('../features/civil-services/pages/SscCglExam').then(m => ({ default: m.SscCglExam }))));
 const CivilServicesManagement = Loadable(lazy(() => import('../features/admin/pages/CivilServicesManagement').then(m => ({ default: m.CivilServicesManagement }))));
 import { AdminFeedback } from '../features/admin/pages/AdminFeedback';
 import { AdminFeedbackDetail } from '../features/admin/pages/AdminFeedbackDetail';
@@ -218,6 +219,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.UPSC_PRELIMS, element: <UpscPrelims /> },
       { path: ROUTES.UPSC_MAINS, element: <UpscMains /> },
       { path: ROUTES.UPSC_INTERVIEW, element: <UpscInterview /> },
+      { path: ROUTES.SSC_CGL, element: <SscCglExam /> },
       { path: ROUTES.COMPANY_PACK_DETAILS, element: <BundlePractice /> },
       { path: ROUTES.COMPANY_PACK_READINESS, element: <ComingSoon /> },
       { path: ROUTES.DOMAIN_PACKS, element: <DomainBundles /> },

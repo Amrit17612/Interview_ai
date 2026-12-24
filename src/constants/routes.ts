@@ -121,6 +121,7 @@ export const ROUTES = {
   UPSC_PRELIMS: '/civil-services/upsc/prelims',
   UPSC_MAINS: '/civil-services/upsc/mains',
   UPSC_INTERVIEW: '/civil-services/upsc/interview',
+  SSC_CGL: '/civil-services/ssc-cgl',
   ADMIN_CIVIL_SERVICES: '/admin/civil-services',
 
   // System

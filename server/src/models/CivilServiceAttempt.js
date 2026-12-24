@@ -19,7 +19,7 @@ const civilServiceAttemptSchema = new mongoose.Schema({
   },
   stage: {
     type: String,
-    enum: ['PRELIMS', 'MAINS'],
+    enum: ['PRELIMS', 'MAINS', 'TIER_1', 'TIER_2'],
     required: true,
   },
   // Prelims fields

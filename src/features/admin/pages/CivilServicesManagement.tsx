@@ -11,8 +11,8 @@ export const CivilServicesManagement: React.FC = () => {
   const [showCreate, setShowCreate] = useState(false);
 
   // Create form state
-  const [exam, setExam] = useState('UPSC');
-  const [stage, setStage] = useState<'PRELIMS' | 'MAINS' | 'INTERVIEW'>('PRELIMS');
+  const [exam, setExam] = useState<'UPSC' | 'SSC_CGL'>('UPSC');
+  const [stage, setStage] = useState<'PRELIMS' | 'MAINS' | 'INTERVIEW' | 'TIER_1' | 'TIER_2'>('PRELIMS');
   const [category, setCategory] = useState<'SYLLABUS' | 'PYQ' | 'SUBJECT_WISE' | 'GUESS_PAPER' | 'PREPARATION' | 'MAINS_QUESTION'>('PYQ');
   const [title, setTitle] = useState('');
   const [year, setYear] = useState('2024');
@@ -25,10 +25,10 @@ export const CivilServicesManagement: React.FC = () => {
 
   const [uploadingId, setUploadingId] = useState<string | null>(null);
 
-  const loadPapers = async () => {
+  const loadPapers = async (targetExam = exam) => {
     setLoading(true);
     try {
-      const data = await civilServiceService.getAllPapersAdmin();
+      const data = await civilServiceService.getAllPapersAdmin({ exam: targetExam });
       setPapers(data);
     } catch (err) {
       console.error('Failed to load papers:', err);
@@ -38,8 +38,25 @@ export const CivilServicesManagement: React.FC = () => {
   };
 
   useEffect(() => {
-    loadPapers();
-  }, []);
+    loadPapers(exam);
+  }, [exam]);
+
+  const handleExamSwitch = (nextExam: 'UPSC' | 'SSC_CGL') => {
+    setExam(nextExam);
+    if (nextExam === 'SSC_CGL') {
+      setStage('TIER_1');
+      setSubject('General Intelligence & Reasoning');
+      setDurationMinutes('60');
+      setPositiveMarks('2');
+      setNegativeMarks('0.5');
+    } else {
+      setStage('PRELIMS');
+      setSubject('History');
+      setDurationMinutes('120');
+      setPositiveMarks('2');
+      setNegativeMarks('0.66');
+    }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,6 +169,30 @@ export const CivilServicesManagement: React.FC = () => {
         </div>
       </div>
 
+      {/* Exam Selector Buttons */}
+      <div className="flex flex-wrap gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-3">
+        <button
+          onClick={() => handleExamSwitch('UPSC')}
+          className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+            exam === 'UPSC'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200'
+          }`}
+        >
+          UPSC Civil Services
+        </button>
+        <button
+          onClick={() => handleExamSwitch('SSC_CGL')}
+          className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+            exam === 'SSC_CGL'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200'
+          }`}
+        >
+          SSC CGL
+        </button>
+      </div>
+
       {showCreate && (
         <form
           onSubmit={handleCreate}
@@ -163,7 +204,7 @@ export const CivilServicesManagement: React.FC = () => {
               <label className="block text-xs font-semibold text-zinc-500 mb-1">Exam</label>
               <select
                 value={exam}
-                onChange={(e) => setExam(e.target.value)}
+                onChange={(e) => handleExamSwitch(e.target.value as 'UPSC' | 'SSC_CGL')}
                 className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
               >
                 <option value="UPSC">UPSC</option>
@@ -174,12 +215,21 @@ export const CivilServicesManagement: React.FC = () => {
               <label className="block text-xs font-semibold text-zinc-500 mb-1">Stage</label>
               <select
                 value={stage}
-                onChange={(e) => setStage(e.target.value as 'PRELIMS' | 'MAINS' | 'INTERVIEW')}
+                onChange={(e) => setStage(e.target.value as 'PRELIMS' | 'MAINS' | 'INTERVIEW' | 'TIER_1' | 'TIER_2')}
                 className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
               >
-                <option value="PRELIMS">Prelims</option>
-                <option value="MAINS">Mains</option>
-                <option value="INTERVIEW">Interview</option>
+                {exam === 'UPSC' ? (
+                  <>
+                    <option value="PRELIMS">Prelims</option>
+                    <option value="MAINS">Mains</option>
+                    <option value="INTERVIEW">Interview</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="TIER_1">Tier-I</option>
+                    <option value="TIER_2">Tier-II</option>
+                  </>
+                )}
               </select>
             </div>
             <div>
@@ -248,6 +298,14 @@ export const CivilServicesManagement: React.FC = () => {
                 <option value="GS Paper III">Mains: GS Paper III</option>
                 <option value="GS Paper IV (Ethics)">Mains: GS Paper IV (Ethics)</option>
                 <option value="Optional Subject">Mains: Optional Subject</option>
+                <option value="General Intelligence & Reasoning">SSC: General Intelligence & Reasoning</option>
+                <option value="General Awareness">SSC: General Awareness</option>
+                <option value="Quantitative Aptitude">SSC: Quantitative Aptitude</option>
+                <option value="English Comprehension">SSC: English Comprehension</option>
+                <option value="Mathematical Abilities">SSC Tier-II: Mathematical Abilities</option>
+                <option value="Reasoning & General Intelligence">SSC Tier-II: Reasoning & General Intelligence</option>
+                <option value="English Language & Comprehension">SSC Tier-II: English Language & Comprehension</option>
+                <option value="Computer Knowledge">SSC Tier-II: Computer Knowledge</option>
               </select>
             </div>
             <div>

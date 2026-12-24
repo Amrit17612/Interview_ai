@@ -20,7 +20,7 @@ const civilServicePaperSchema = new mongoose.Schema({
   },
   stage: {
     type: String,
-    enum: ['PRELIMS', 'MAINS', 'INTERVIEW'],
+    enum: ['PRELIMS', 'MAINS', 'INTERVIEW', 'TIER_1', 'TIER_2'],
     required: true,
     index: true,
   },

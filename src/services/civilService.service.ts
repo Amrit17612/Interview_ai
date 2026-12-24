@@ -15,7 +15,7 @@ export interface CivilServiceQuestion {
 export interface CivilServicePaper {
   _id: string;
   exam: string;
-  stage: 'PRELIMS' | 'MAINS' | 'INTERVIEW';
+  stage: 'PRELIMS' | 'MAINS' | 'INTERVIEW' | 'TIER_1' | 'TIER_2';
   category: 'SYLLABUS' | 'PYQ' | 'GUESS_PAPER' | 'PREPARATION' | 'SUBJECT_WISE' | 'MAINS_QUESTION';
   title: string;
   year?: number;

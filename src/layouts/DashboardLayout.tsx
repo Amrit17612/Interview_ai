@@ -79,6 +79,9 @@ export function DashboardLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [upscOpen, setUpscOpen] = useState(false);
   const [prelimsOpen, setPrelimsOpen] = useState(false);
+  const [sscOpen, setSscOpen] = useState(false);
+  const [sscTier1Open, setSscTier1Open] = useState(false);
+  const [sscTier2Open, setSscTier2Open] = useState(false);
   const { user, logout } = useAuth();
 
   const handleLogout = async () => {
@@ -195,6 +198,81 @@ export function DashboardLayout() {
               >
                 Interview
               </NavLink>
+            </div>
+          )}
+
+          {/* SSC CGL Dropdown */}
+          <button
+            type="button"
+            onClick={() => setSscOpen((prev) => !prev)}
+            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+          >
+            <span className="flex items-center space-x-3">
+              <GraduationCap className="h-5 w-5 shrink-0 text-gray-400" />
+              <span>SSC CGL</span>
+            </span>
+            {sscOpen ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
+          </button>
+
+          {sscOpen && (
+            <div className="pl-5 space-y-1">
+              <button
+                type="button"
+                onClick={() => setSscTier1Open((prev) => !prev)}
+                className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+              >
+                <span>Tier-I</span>
+                {sscTier1Open ? <ChevronDown className="h-3.5 w-3.5 text-gray-400" /> : <ChevronRight className="h-3.5 w-3.5 text-gray-400" />}
+              </button>
+              {sscTier1Open && (
+                <div className="pl-4 space-y-1 border-l border-gray-200 ml-2">
+                  {[
+                    { label: 'Syllabus', tab: 'SYLLABUS' },
+                    { label: 'Previous Year Question', tab: 'PYQ' },
+                    { label: 'Subject-wise Tests', tab: 'SUBJECT_WISE' },
+                    { label: 'Guess Paper', tab: 'GUESS_PAPER' },
+                    { label: 'Preparation', tab: 'PREPARATION' },
+                  ].map((sub) => (
+                    <NavLink
+                      key={`t1_${sub.tab}`}
+                      to={`${ROUTES.SSC_CGL}?stage=TIER_1&tab=${sub.tab}`}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block rounded-lg px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+                    >
+                      {sub.label}
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setSscTier2Open((prev) => !prev)}
+                className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+              >
+                <span>Tier-II</span>
+                {sscTier2Open ? <ChevronDown className="h-3.5 w-3.5 text-gray-400" /> : <ChevronRight className="h-3.5 w-3.5 text-gray-400" />}
+              </button>
+              {sscTier2Open && (
+                <div className="pl-4 space-y-1 border-l border-gray-200 ml-2">
+                  {[
+                    { label: 'Syllabus', tab: 'SYLLABUS' },
+                    { label: 'Previous Year Question', tab: 'PYQ' },
+                    { label: 'Subject-wise Tests', tab: 'SUBJECT_WISE' },
+                    { label: 'Guess Paper', tab: 'GUESS_PAPER' },
+                    { label: 'Preparation', tab: 'PREPARATION' },
+                  ].map((sub) => (
+                    <NavLink
+                      key={`t2_${sub.tab}`}
+                      to={`${ROUTES.SSC_CGL}?stage=TIER_2&tab=${sub.tab}`}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block rounded-lg px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+                    >
+                      {sub.label}
+                    </NavLink>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
