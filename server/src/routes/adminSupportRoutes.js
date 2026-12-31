@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { protect, requireAdmin } = require('../middleware/authMiddleware');
+const { protect } = require('../middleware/authMiddleware');
+const { requireAdmin } = require('../middleware/roleMiddleware');
 const { getAllTickets, getTicketDetail, updateTicketStatus, replyToTicket } = require('../controllers/adminSupportController');
 
 router.use(protect, requireAdmin);
