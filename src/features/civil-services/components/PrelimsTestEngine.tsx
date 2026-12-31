@@ -236,69 +236,116 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
     return `${h > 0 ? String(h).padStart(2, '0') + ':' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  // 1. INSTRUCTIONS SCREEN (Full-screen overlay, no sidebar)
+  // 1. INSTRUCTIONS SCREEN (Full-screen overlay, modern 2-column layout)
   if (phase === 'INSTRUCTIONS') {
     return (
-      <div className="fixed inset-0 z-[1200] bg-zinc-50 dark:bg-zinc-950 overflow-y-auto p-4 sm:p-8">
-        <div className="max-w-3xl mx-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm">
-          <button
-            onClick={onExit}
-            className="inline-flex items-center gap-2 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-white mb-6"
-          >
-            <ArrowLeft className="w-4 h-4" /> Back to Papers
-          </button>
-
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-white mb-2">{paper.title}</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">
-            Please read the examination instructions carefully before proceeding.
-          </p>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-            <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700">
-              <div className="text-xs text-zinc-500">Total Questions</div>
-              <div className="text-xl font-bold text-zinc-900 dark:text-white">{questions.length}</div>
-            </div>
-            <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700">
-              <div className="text-xs text-zinc-500">Allotted Time</div>
-              <div className="text-xl font-bold text-zinc-900 dark:text-white">{paper.durationMinutes} mins</div>
-            </div>
-            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
-              <div className="text-xs text-emerald-600 dark:text-emerald-400">Correct Answer</div>
-              <div className="text-xl font-bold text-emerald-700 dark:text-emerald-300">+{paper.positiveMarks}</div>
-            </div>
-            <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900">
-              <div className="text-xs text-rose-600 dark:text-rose-400">Negative Marking</div>
-              <div className="text-xl font-bold text-rose-700 dark:text-rose-300">-{paper.negativeMarks}</div>
+      <div className="fixed inset-0 z-[1200] bg-gradient-to-br from-indigo-50/70 via-white to-purple-50/60 dark:from-zinc-950 dark:via-zinc-950 dark:to-indigo-950/20 overflow-y-auto p-4 sm:p-8 flex items-center justify-center">
+        <div className="max-w-5xl w-full bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200/80 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
+          {/* Top Stepper */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+            <button
+              onClick={onExit}
+              className="inline-flex items-center gap-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+            >
+              <ArrowLeft className="w-4 h-4" /> Back to Papers
+            </button>
+            <div className="flex items-center gap-2 text-xs font-semibold">
+              <span className="px-3 py-1 rounded-full bg-indigo-600 text-white">1. Instructions</span>
+              <span className="text-zinc-400">→</span>
+              <span className="px-3 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500">2. Environment Check</span>
+              <span className="text-zinc-400">→</span>
+              <span className="px-3 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500">3. Live Exam</span>
             </div>
           </div>
 
-          <div className="space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300 bg-zinc-50 dark:bg-zinc-800/40 p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 mb-6">
-            <p>• Each question has 4 options with only one correct answer.</p>
-            <p>• The countdown timer at the top right will auto-submit your test when time expires.</p>
-            <p>• Use <strong>Mark for Review</strong> to flag questions you want to revisit before final submission.</p>
-            <p>• Use <strong>Clear Response</strong> to deselect an already chosen option.</p>
-            <p>• <strong>Proctoring Active:</strong> Tab switching, minimizing, or exiting fullscreen will trigger a 90s warning.</p>
+          <div className="grid lg:grid-cols-12 gap-6">
+            {/* Left: Exam Details & Rules */}
+            <div className="lg:col-span-7 space-y-5">
+              <div>
+                <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 mb-2">
+                  Proctored CBT Examination
+                </span>
+                <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white">{paper.title}</h1>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                  Read the instructions and marking scheme carefully before proceeding.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700">
+                  <div className="text-xs text-zinc-500">Questions</div>
+                  <div className="text-xl font-bold text-zinc-900 dark:text-white">{questions.length}</div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700">
+                  <div className="text-xs text-zinc-500">Duration</div>
+                  <div className="text-xl font-bold text-zinc-900 dark:text-white">{paper.durationMinutes}m</div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
+                  <div className="text-xs text-emerald-600 dark:text-emerald-400">Correct</div>
+                  <div className="text-xl font-bold text-emerald-700 dark:text-emerald-300">+{paper.positiveMarks}</div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900">
+                  <div className="text-xs text-rose-600 dark:text-rose-400">Negative</div>
+                  <div className="text-xl font-bold text-rose-700 dark:text-rose-300">-{paper.negativeMarks}</div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300 bg-zinc-50/80 dark:bg-zinc-800/40 p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800">
+                <p>• Each question has 4 options with only one correct answer.</p>
+                <p>• The countdown timer will auto-submit your test when time expires.</p>
+                <p>• Use <strong>Mark for Review</strong> to flag questions to revisit later.</p>
+                <p>• Use <strong>Clear Response</strong> to deselect an already chosen option.</p>
+                <p>• <strong>Proctoring Active:</strong> Tab switching, minimizing, or exiting fullscreen triggers a 90s warning.</p>
+              </div>
+            </div>
+
+            {/* Right: Palette Legend & Proceed */}
+            <div className="lg:col-span-5 flex flex-col justify-between bg-zinc-50/80 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-5">
+              <div className="space-y-4">
+                <h3 className="font-bold text-zinc-900 dark:text-white text-sm">Question Palette Guide</h3>
+                <div className="space-y-2.5 text-xs text-zinc-600 dark:text-zinc-300">
+                  <div className="flex items-center gap-3">
+                    <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center">1</span>
+                    <span><strong>Answered</strong> — Saved & counted for evaluation</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="w-6 h-6 rounded-lg bg-purple-600 text-white font-bold flex items-center justify-center">2</span>
+                    <span><strong>Marked for Review</strong> — Flagged to revisit later</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="w-6 h-6 rounded-lg bg-rose-500 text-white font-bold flex items-center justify-center">3</span>
+                    <span><strong>Visited & Unanswered</strong> — Skipped</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="w-6 h-6 rounded-lg bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300 font-bold flex items-center justify-center">4</span>
+                    <span><strong>Not Visited</strong> — Not opened yet</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-4 border-t border-zinc-200 dark:border-zinc-700">
+                <label className="flex items-start gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={agreed}
+                    onChange={(e) => setAgreed(e.target.checked)}
+                    className="mt-1 w-4 h-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                    I have read and understood all instructions, negative marking, and proctoring rules.
+                  </span>
+                </label>
+
+                <button
+                  disabled={!agreed || questions.length === 0}
+                  onClick={() => setPhase('ENV_CHECK')}
+                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-sm transition-colors"
+                >
+                  {questions.length === 0 ? 'No Questions Available' : 'Next: Environment Check →'}
+                </button>
+              </div>
+            </div>
           </div>
-
-          <label className="flex items-start gap-3 cursor-pointer mb-6 select-none">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(e) => setAgreed(e.target.checked)}
-              className="mt-1 w-4 h-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500"
-            />
-            <span className="text-sm text-zinc-700 dark:text-zinc-300">
-              I have read and understood all the instructions and negative marking rules.
-            </span>
-          </label>
-
-          <button
-            disabled={!agreed || questions.length === 0}
-            onClick={() => setPhase('ENV_CHECK')}
-            className="w-full sm:w-auto px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
-          >
-            {questions.length === 0 ? 'No Questions Available' : 'Next: Environment Check'}
-          </button>
         </div>
       </div>
     );
