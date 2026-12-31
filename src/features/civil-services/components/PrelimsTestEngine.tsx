@@ -28,7 +28,8 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
   const [submitting, setSubmitting] = useState(false);
   const [report, setReport] = useState<PrelimsSubmitResult | null>(null);
   const [proctorWarnings, setProctorWarnings] = useState(0);
-  const [warningBanner, setWarningBanner] = useState<string | null>(null);
+  const [warningModalReason, setWarningModalReason] = useState<string | null>(null);
+  const [warningCountdown, setWarningCountdown] = useState(90);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -154,13 +155,15 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
     const handleVisibility = () => {
       if (document.hidden) {
         setProctorWarnings((w) => w + 1);
-        setWarningBanner('Warning: Tab switch or window minimize detected! This activity is recorded.');
+        setWarningModalReason('Tab switch or window minimize detected!');
+        setWarningCountdown(90);
       }
     };
     const handleFullscreen = () => {
       if (!document.fullscreenElement) {
         setProctorWarnings((w) => w + 1);
-        setWarningBanner('Warning: Fullscreen mode exited! Please stay in fullscreen during the exam.');
+        setWarningModalReason('Fullscreen mode was exited!');
+        setWarningCountdown(90);
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
@@ -170,6 +173,17 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
       document.removeEventListener('fullscreenchange', handleFullscreen);
     };
   }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'EXAM' || !warningModalReason) return;
+    if (warningCountdown <= 0) {
+      setWarningModalReason(null);
+      handleSubmit();
+      return;
+    }
+    const t = setInterval(() => setWarningCountdown((c) => c - 1), 1000);
+    return () => clearInterval(t);
+  }, [phase, warningModalReason, warningCountdown, handleSubmit]);
 
   const goToQuestion = (idx: number) => {
     setCurrentIndex(idx);
@@ -453,13 +467,31 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
   return (
     <div className="fixed inset-0 z-[1200] bg-zinc-50 dark:bg-zinc-950 overflow-y-auto p-4 sm:p-6">
       <div className="max-w-7xl mx-auto">
-        {warningBanner && (
-          <div className="mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-sm font-medium">
-            <span className="flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 shrink-0" />
-              {warningBanner} (Total Warnings: {proctorWarnings})
-            </span>
-            <button onClick={() => setWarningBanner(null)} className="text-xs underline">Dismiss</button>
+        {warningModalReason && (
+          <div className="fixed inset-0 z-[1300] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-zinc-900 border-2 border-rose-500 rounded-2xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl space-y-4">
+              <div className="w-14 h-14 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center mx-auto">
+                <ShieldAlert className="w-8 h-8" />
+              </div>
+              <h2 className="text-xl font-bold text-zinc-900 dark:text-white">Proctoring Warning #{proctorWarnings}</h2>
+              <p className="text-sm text-zinc-600 dark:text-zinc-300">{warningModalReason}</p>
+              <div className="py-3 px-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-mono text-2xl font-bold">
+                Auto-submitting in {warningCountdown}s
+              </div>
+              <p className="text-xs text-zinc-500">
+                Click "Continue Exam" within 90 seconds to return to your test, otherwise it will be auto-submitted.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  document.documentElement.requestFullscreen?.().catch(() => {});
+                  setWarningModalReason(null);
+                }}
+                className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm"
+              >
+                Continue Exam
+              </button>
+            </div>
           </div>
         )}
       {/* Top Bar */}
