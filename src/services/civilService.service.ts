@@ -19,6 +19,8 @@ export interface CivilServicePaper {
   category: 'SYLLABUS' | 'PYQ' | 'GUESS_PAPER' | 'PREPARATION' | 'SUBJECT_WISE' | 'MAINS_QUESTION';
   title: string;
   year?: number;
+  examDate?: string;
+  shift?: string;
   subject?: string;
   description?: string;
   hasPdf: boolean;

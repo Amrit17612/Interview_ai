@@ -16,6 +16,8 @@ export const CivilServicesManagement: React.FC = () => {
   const [category, setCategory] = useState<'SYLLABUS' | 'PYQ' | 'SUBJECT_WISE' | 'GUESS_PAPER' | 'PREPARATION' | 'MAINS_QUESTION'>('PYQ');
   const [title, setTitle] = useState('');
   const [year, setYear] = useState('2024');
+  const [examDate, setExamDate] = useState('');
+  const [shift, setShift] = useState('');
   const [subject, setSubject] = useState('History');
   const [description, setDescription] = useState('');
   const [durationMinutes, setDurationMinutes] = useState('120');
@@ -69,6 +71,8 @@ export const CivilServicesManagement: React.FC = () => {
         category,
         title: title.trim(),
         year: year ? Number(year) : undefined,
+        examDate: examDate.trim(),
+        shift: shift.trim(),
         subject: subject.trim(),
         description: description.trim(),
         durationMinutes: Number(durationMinutes) || 120,
@@ -253,14 +257,14 @@ export const CivilServicesManagement: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-4 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-zinc-500 mb-1">Title *</label>
               <input
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., UPSC Prelims GS Paper I - 2023"
+                placeholder="e.g., SSC CGL Tier-I 14 July 2023 Shift 1"
                 className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
               />
             </div>
@@ -270,6 +274,42 @@ export const CivilServicesManagement: React.FC = () => {
                 type="number"
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Shift (Optional)</label>
+              <select
+                value={shift}
+                onChange={(e) => setShift(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              >
+                <option value="">None</option>
+                <option value="Shift 1">Shift 1</option>
+                <option value="Shift 2">Shift 2</option>
+                <option value="Shift 3">Shift 3</option>
+                <option value="Shift 4">Shift 4</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Exam Date (Optional)</label>
+              <input
+                type="text"
+                value={examDate}
+                onChange={(e) => setExamDate(e.target.value)}
+                placeholder="e.g., 14 Jul 2023"
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Description</label>
+              <input
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Optional description..."
                 className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm"
               />
             </div>
@@ -391,6 +431,8 @@ export const CivilServicesManagement: React.FC = () => {
                     {p.category}
                   </span>
                   {p.year && <span className="text-zinc-500">{p.year}</span>}
+                  {p.examDate && <span className="text-zinc-500">• {p.examDate}</span>}
+                  {p.shift && <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">{p.shift}</span>}
                 </div>
                 <h3 className="font-bold text-zinc-900 dark:text-white">{p.title}</h3>
                 <div className="text-xs text-zinc-500 mt-1 flex items-center gap-3">

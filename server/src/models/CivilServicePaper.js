@@ -39,6 +39,14 @@ const civilServicePaperSchema = new mongoose.Schema({
     type: Number,
     index: true,
   },
+  examDate: {
+    type: String,
+    default: '',
+  },
+  shift: {
+    type: String,
+    default: '',
+  },
   subject: {
     type: String,
     trim: true,

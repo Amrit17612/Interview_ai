@@ -35,6 +35,8 @@ export const SscCglExam: React.FC = () => {
   const [stage, setStage] = useState<SscStage>(stageParam === 'TIER_2' ? 'TIER_2' : 'TIER_1');
   const [activeTab, setActiveTab] = useState<SscTab>(tabParam);
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
+  const [selectedYear, setSelectedYear] = useState<string>('ALL');
+  const [selectedShift, setSelectedShift] = useState<string>('ALL');
   const [papers, setPapers] = useState<CivilServicePaper[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTestPaper, setActiveTestPaper] = useState<CivilServicePaper | null>(null);
@@ -191,6 +193,41 @@ export const SscCglExam: React.FC = () => {
         })}
       </div>
 
+      {activeTab === 'PYQ' && (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap gap-1.5">
+            {['ALL', '2024', '2023', '2022', '2021', '2020'].map((yr) => (
+              <button
+                key={yr}
+                onClick={() => setSelectedYear(yr)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                  selectedYear === yr
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                }`}
+              >
+                {yr === 'ALL' ? 'All Years' : yr}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {['ALL', 'Shift 1', 'Shift 2', 'Shift 3', 'Shift 4'].map((sh) => (
+              <button
+                key={sh}
+                onClick={() => setSelectedShift(sh)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                  selectedShift === sh
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                }`}
+              >
+                {sh === 'ALL' ? 'All Shifts' : sh}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {activeTab === 'SUBJECT_WISE' && (
         <div className="flex flex-wrap gap-2">
           {subjects.map((subj) => (
@@ -300,7 +337,14 @@ export const SscCglExam: React.FC = () => {
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {papers.map((paper) => (
+          {papers
+            .filter((paper) => {
+              if (activeTab !== 'PYQ') return true;
+              if (selectedYear !== 'ALL' && String(paper.year) !== selectedYear) return false;
+              if (selectedShift !== 'ALL' && paper.shift !== selectedShift) return false;
+              return true;
+            })
+            .map((paper) => (
             <div
               key={paper._id}
               className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-4 hover:border-indigo-400 dark:hover:border-indigo-600 transition-colors"
@@ -308,7 +352,11 @@ export const SscCglExam: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
-                    {paper.year ? `Year ${paper.year}` : paper.subject || activeTab}
+                    {paper.examDate || paper.shift
+                      ? `${paper.examDate ? paper.examDate : `Year ${paper.year || ''}`}${paper.shift ? ` • ${paper.shift}` : ''}`
+                      : paper.year
+                      ? `Year ${paper.year}`
+                      : paper.subject || activeTab}
                   </span>
                   {(paper.questionCount ?? 0) > 0 && (
                     <span className="text-xs text-zinc-500 font-medium">
