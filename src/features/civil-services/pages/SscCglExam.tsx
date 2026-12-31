@@ -433,7 +433,7 @@ export const SscCglExam: React.FC = () => {
       )}
 
       {pdfPreviewUrl && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[1100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
           <div className="bg-white dark:bg-zinc-900 rounded-2xl w-full max-w-5xl h-[85vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800">
               <h3 className="font-bold text-zinc-900 dark:text-white truncate">{pdfTitle}</h3>
