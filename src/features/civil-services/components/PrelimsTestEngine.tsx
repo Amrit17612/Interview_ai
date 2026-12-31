@@ -33,7 +33,13 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [showFloatingCam, setShowFloatingCam] = useState(true);
+  const [camPos, setCamPos] = useState({ x: 24, y: 24 }); // offset from bottom-right
+  const dragRef = useRef<{ dragging: boolean; startX: number; startY: number; origX: number; origY: number }>({
+    dragging: false, startX: 0, startY: 0, origX: 24, origY: 24,
+  });
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const floatingVideoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   const startCameraCheck = async () => {
@@ -56,7 +62,30 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
       videoRef.current.srcObject = streamRef.current;
       videoRef.current.play().catch(() => {});
     }
-  }, [cameraReady, phase]);
+    if (cameraReady && floatingVideoRef.current && streamRef.current && phase === 'EXAM' && showFloatingCam) {
+      floatingVideoRef.current.srcObject = streamRef.current;
+      floatingVideoRef.current.play().catch(() => {});
+    }
+  }, [cameraReady, phase, showFloatingCam]);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!dragRef.current.dragging) return;
+      const dx = dragRef.current.startX - e.clientX;
+      const dy = dragRef.current.startY - e.clientY;
+      setCamPos({
+        x: Math.max(12, dragRef.current.origX + dx),
+        y: Math.max(12, dragRef.current.origY + dy),
+      });
+    };
+    const onUp = () => { dragRef.current.dragging = false; };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -788,6 +817,55 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
         </div>
       </div>
       </div>
+
+      {/* Floating Draggable Live Camera */}
+      {cameraReady && (
+        showFloatingCam ? (
+          <div
+            style={{ right: `${camPos.x}px`, bottom: `${camPos.y}px` }}
+            onMouseDown={(e) => {
+              dragRef.current = {
+                dragging: true,
+                startX: e.clientX,
+                startY: e.clientY,
+                origX: camPos.x,
+                origY: camPos.y,
+              };
+            }}
+            className="fixed z-[1250] w-48 rounded-2xl overflow-hidden shadow-2xl border-2 border-indigo-500 bg-zinc-900 cursor-move select-none"
+          >
+            <div className="flex items-center justify-between px-2.5 py-1 bg-zinc-900/90 text-white text-[10px] font-semibold">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                Live Proctor
+              </span>
+              <button
+                type="button"
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={() => setShowFloatingCam(false)}
+                className="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
+              >
+                Hide
+              </button>
+            </div>
+            <video
+              ref={floatingVideoRef}
+              autoPlay
+              playsInline
+              muted
+              className="w-full h-32 object-cover pointer-events-none"
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowFloatingCam(true)}
+            className="fixed right-6 bottom-6 z-[1250] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-lg"
+          >
+            <Camera className="w-3.5 h-3.5" /> Show Camera
+          </button>
+        )
+      )}
     </div>
   );
 };
