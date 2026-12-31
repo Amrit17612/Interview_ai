@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Clock, CheckCircle2, XCircle, AlertCircle, Flag, RotateCcw,
-  ChevronLeft, ChevronRight, Award, Target, ArrowLeft, Bookmark, ShieldAlert, Wifi
+  ChevronLeft, ChevronRight, Award, Target, ArrowLeft, Bookmark, ShieldAlert, Wifi, Camera
 } from 'lucide-react';
 import { civilServiceService } from '../../../services/civilService.service';
 import type { CivilServicePaper, PrelimsSubmitResult } from '../../../services/civilService.service';
@@ -30,6 +30,33 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
   const [proctorWarnings, setProctorWarnings] = useState(0);
   const [warningBanner, setWarningBanner] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const startCameraCheck = async () => {
+    setCameraError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+      setCameraReady(true);
+    } catch {
+      setCameraReady(false);
+      setCameraError('Camera access denied or unavailable. Please allow camera permission.');
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
   const [bookmarkedKeys, setBookmarkedKeys] = useState<Record<string, boolean>>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('civil_services_bookmarks') || '[]');
@@ -231,14 +258,39 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
           <p>• <strong>Proctoring Active:</strong> Tab switching, minimizing, or exiting fullscreen will be recorded as a warning.</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 mb-6 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 text-xs font-medium">
-          <span className={`inline-flex items-center gap-1.5 ${isOnline ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600'}`}>
-            <Wifi className="w-4 h-4" /> Network: {isOnline ? 'Connected (Stable)' : 'Offline'}
-          </span>
-          <span className="text-zinc-400">•</span>
-          <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
-            <ShieldAlert className="w-4 h-4" /> Proctoring & Fullscreen: Ready
-          </span>
+        <div className="grid sm:grid-cols-2 gap-4 mb-6 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800">
+          <div className="space-y-2.5 text-xs font-medium">
+            <div className="text-sm font-bold text-zinc-900 dark:text-white">System & Proctoring Check</div>
+            <div className={`flex items-center gap-2 ${isOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}`}>
+              <Wifi className="w-4 h-4" /> Network: {isOnline ? 'Connected (Stable)' : 'Offline'}
+            </div>
+            <div className={`flex items-center gap-2 ${cameraReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+              <Camera className="w-4 h-4" /> Camera: {cameraReady ? 'Verified & Active' : 'Not Verified Yet'}
+            </div>
+            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+              <ShieldAlert className="w-4 h-4" /> Fullscreen & Tab Proctoring: Ready
+            </div>
+            {!cameraReady && (
+              <button
+                type="button"
+                onClick={startCameraCheck}
+                className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+              >
+                <Camera className="w-3.5 h-3.5" /> Verify Camera
+              </button>
+            )}
+            {cameraError && <p className="text-rose-500 text-xs">{cameraError}</p>}
+          </div>
+          <div className="flex items-center justify-center bg-zinc-900 rounded-xl overflow-hidden h-36 border border-zinc-700">
+            {cameraReady ? (
+              <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+            ) : (
+              <div className="text-center text-zinc-400 text-xs px-4">
+                <Camera className="w-6 h-6 mx-auto mb-1 opacity-60" />
+                Click "Verify Camera" to preview webcam
+              </div>
+            )}
+          </div>
         </div>
 
         <label className="flex items-start gap-3 cursor-pointer mb-6 select-none">
