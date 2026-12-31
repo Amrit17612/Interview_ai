@@ -134,10 +134,21 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
 
   const submittedRef = useRef(false);
 
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) videoRef.current.srcObject = null;
+    if (floatingVideoRef.current) floatingVideoRef.current.srcObject = null;
+    setCameraReady(false);
+  }, []);
+
   const handleSubmit = useCallback(async () => {
     if (submittedRef.current) return;
     submittedRef.current = true;
     setSubmitting(true);
+    stopCamera();
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
