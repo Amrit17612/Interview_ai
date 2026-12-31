@@ -51,21 +51,39 @@ exports.getPaperById = async (req, res) => {
 exports.getPaperPdf = async (req, res) => {
   try {
     const paper = await CivilServicePaper.findOne({ _id: req.params.id, active: true })
-      .select('+pdfData pdfFileName pdfMimeType hasPdf');
+      .select('+pdfData pdfUrl pdfFileName pdfMimeType hasPdf');
 
-    if (!paper || !paper.hasPdf || !paper.pdfData) {
+    if (!paper || (!paper.hasPdf && !paper.pdfUrl)) {
       return res.status(404).json({ success: false, message: 'PDF not found for this paper' });
     }
 
     const isDownload = req.query.download === 'true';
     const fileName = paper.pdfFileName || 'document.pdf';
 
-    res.setHeader('Content-Type', paper.pdfMimeType || 'application/pdf');
-    res.setHeader(
-      'Content-Disposition',
-      `${isDownload ? 'attachment' : 'inline'}; filename="${fileName}"`
-    );
-    res.send(paper.pdfData);
+    if (paper.pdfData) {
+      res.setHeader('Content-Type', paper.pdfMimeType || 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        `${isDownload ? 'attachment' : 'inline'}; filename="${fileName}"`
+      );
+      return res.send(paper.pdfData);
+    }
+
+    if (paper.pdfUrl) {
+      const upstream = await fetch(paper.pdfUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+      if (!upstream.ok) {
+        return res.status(502).json({ success: false, message: 'Failed to fetch PDF from source URL' });
+      }
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        `${isDownload ? 'attachment' : 'inline'}; filename="${fileName}"`
+      );
+      return res.send(buf);
+    }
+
+    return res.status(404).json({ success: false, message: 'PDF not found' });
   } catch (error) {
     console.error('Error in getPaperPdf:', error);
     res.status(500).json({ success: false, message: 'Failed to load PDF' });

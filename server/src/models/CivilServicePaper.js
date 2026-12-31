@@ -61,6 +61,10 @@ const civilServicePaperSchema = new mongoose.Schema({
     type: Buffer,
     select: false,
   },
+  pdfUrl: {
+    type: String,
+    default: '',
+  },
   pdfFileName: {
     type: String,
     default: '',
