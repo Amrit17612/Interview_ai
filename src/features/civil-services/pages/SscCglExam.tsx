@@ -400,30 +400,30 @@ export const SscCglExam: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+              <div className="space-y-2.5 pt-3 border-t border-zinc-100 dark:border-zinc-800">
                 {paper.hasPdf && (
-                  <>
+                  <div className="grid grid-cols-2 gap-2.5">
                     <button
                       onClick={() => handleViewPdf(paper)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200"
                     >
-                      <Eye className="w-3.5 h-3.5" /> View PDF
+                      <Eye className="w-4 h-4" /> View PDF
                     </button>
                     <button
                       onClick={() => handleDownloadPdf(paper)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200"
                     >
-                      <Download className="w-3.5 h-3.5" /> Download
+                      <Download className="w-4 h-4" /> Download
                     </button>
-                  </>
+                  </div>
                 )}
 
                 {(activeTab === 'PYQ' || activeTab === 'GUESS_PAPER' || activeTab === 'SUBJECT_WISE') && (paper.questionCount ?? 0) > 0 && (
                   <button
                     onClick={() => handleStartTest(paper._id)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold ml-auto"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm"
                   >
-                    <Play className="w-3.5 h-3.5" /> Start Test
+                    <Play className="w-4 h-4" /> Start Test
                   </button>
                 )}
               </div>

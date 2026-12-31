@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Clock, CheckCircle2, XCircle, AlertCircle, Flag, RotateCcw,
-  ChevronLeft, ChevronRight, Award, Target, ArrowLeft, Bookmark
+  ChevronLeft, ChevronRight, Award, Target, ArrowLeft, Bookmark, ShieldAlert, Wifi
 } from 'lucide-react';
 import { civilServiceService } from '../../../services/civilService.service';
 import type { CivilServicePaper, PrelimsSubmitResult } from '../../../services/civilService.service';
@@ -27,6 +27,9 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
   const [secondsLeft, setSecondsLeft] = useState(totalSeconds);
   const [submitting, setSubmitting] = useState(false);
   const [report, setReport] = useState<PrelimsSubmitResult | null>(null);
+  const [proctorWarnings, setProctorWarnings] = useState(0);
+  const [warningBanner, setWarningBanner] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [bookmarkedKeys, setBookmarkedKeys] = useState<Record<string, boolean>>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('civil_services_bookmarks') || '[]');
@@ -108,6 +111,39 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
     return () => clearInterval(timer);
   }, [phase, secondsLeft, handleSubmit]);
 
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (phase !== 'EXAM') return;
+    const handleVisibility = () => {
+      if (document.hidden) {
+        setProctorWarnings((w) => w + 1);
+        setWarningBanner('Warning: Tab switch or window minimize detected! This activity is recorded.');
+      }
+    };
+    const handleFullscreen = () => {
+      if (!document.fullscreenElement) {
+        setProctorWarnings((w) => w + 1);
+        setWarningBanner('Warning: Fullscreen mode exited! Please stay in fullscreen during the exam.');
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    document.addEventListener('fullscreenchange', handleFullscreen);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      document.removeEventListener('fullscreenchange', handleFullscreen);
+    };
+  }, [phase]);
+
   const goToQuestion = (idx: number) => {
     setCurrentIndex(idx);
     setVisited((prev) => ({ ...prev, [idx]: true }));
@@ -126,13 +162,20 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
   };
 
   const toggleMarkForReviewAndNext = () => {
-    setMarkedReview((prev) => ({ ...prev, [currentIndex]: !prev[currentIndex] }));
+    setMarkedReview((prev) => ({ ...prev, [currentIndex]: true }));
     if (currentIndex < questions.length - 1) {
       goToQuestion(currentIndex + 1);
     }
   };
 
   const saveAndNext = () => {
+    // Clear Mark for Review when explicitly saved/answered
+    setMarkedReview((prev) => {
+      if (!prev[currentIndex]) return prev;
+      const next = { ...prev };
+      delete next[currentIndex];
+      return next;
+    });
     if (currentIndex < questions.length - 1) {
       goToQuestion(currentIndex + 1);
     }
@@ -180,12 +223,22 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
           </div>
         </div>
 
-        <div className="space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300 bg-zinc-50 dark:bg-zinc-800/40 p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 mb-6">
+        <div className="space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300 bg-zinc-50 dark:bg-zinc-800/40 p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 mb-5">
           <p>• Each question has 4 options with only one correct answer.</p>
           <p>• The countdown timer at the top right will auto-submit your test when time expires.</p>
           <p>• Use <strong>Mark for Review</strong> to flag questions you want to revisit before final submission.</p>
           <p>• Use <strong>Clear Response</strong> to deselect an already chosen option.</p>
-          <p>• Unattempted questions carry <strong>0 marks</strong> (no negative marking).</p>
+          <p>• <strong>Proctoring Active:</strong> Tab switching, minimizing, or exiting fullscreen will be recorded as a warning.</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 mb-6 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 text-xs font-medium">
+          <span className={`inline-flex items-center gap-1.5 ${isOnline ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600'}`}>
+            <Wifi className="w-4 h-4" /> Network: {isOnline ? 'Connected (Stable)' : 'Offline'}
+          </span>
+          <span className="text-zinc-400">•</span>
+          <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
+            <ShieldAlert className="w-4 h-4" /> Proctoring & Fullscreen: Ready
+          </span>
         </div>
 
         <label className="flex items-start gap-3 cursor-pointer mb-6 select-none">
@@ -222,7 +275,9 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div>
               <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">{report.paperTitle} — Performance Report</h1>
-              <p className="text-sm text-zinc-500">Time Taken: {formatTime(report.timeTakenSeconds)}</p>
+              <p className="text-sm text-zinc-500">
+                Time Taken: {formatTime(report.timeTakenSeconds)} • Proctoring Warnings: {proctorWarnings}
+              </p>
             </div>
             <button
               onClick={onExit}
@@ -344,7 +399,17 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
   const reviewCount = Object.values(markedReview).filter(Boolean).length;
 
   return (
-    <div className="max-w-7xl mx-auto">
+    <div className="fixed inset-0 z-[1200] bg-zinc-50 dark:bg-zinc-950 overflow-y-auto p-4 sm:p-6">
+      <div className="max-w-7xl mx-auto">
+        {warningBanner && (
+          <div className="mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-sm font-medium">
+            <span className="flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              {warningBanner} (Total Warnings: {proctorWarnings})
+            </span>
+            <button onClick={() => setWarningBanner(null)} className="text-xs underline">Dismiss</button>
+          </div>
+        )}
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl px-6 py-4 mb-6 shadow-sm">
         <div>
@@ -382,9 +447,37 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
               <span className="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
                 Question {currentIndex + 1}
               </span>
-              {currentQ.subject && (
-                <span className="text-xs text-zinc-500 font-medium">{currentQ.subject}</span>
-              )}
+              <div className="flex items-center gap-3">
+                {currentQ.subject && (
+                  <span className="text-xs text-zinc-500 font-medium">{currentQ.subject}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    toggleBookmark({
+                      questionIndex: currentIndex,
+                      questionNumber: currentQ.questionNumber || currentIndex + 1,
+                      questionText: currentQ.questionText,
+                      options: currentQ.options,
+                      selectedOptionIndex: answers[currentIndex] ?? null,
+                      correctOptionIndex: currentQ.correctOptionIndex ?? 0,
+                      explanation: currentQ.explanation || '',
+                      subject: currentQ.subject || 'General',
+                      markedForReview: Boolean(markedReview[currentIndex]),
+                      status: 'UNATTEMPTED',
+                    })
+                  }
+                  title="Bookmark this question"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors ${
+                    bookmarkedKeys[`${paper._id}_${currentIndex}`]
+                      ? 'bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/40 dark:border-amber-700 dark:text-amber-300'
+                      : 'border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  {bookmarkedKeys[`${paper._id}_${currentIndex}`] ? 'Bookmarked' : 'Bookmark'}
+                </button>
+              </div>
             </div>
 
             <p className="text-base sm:text-lg font-medium text-zinc-900 dark:text-white leading-relaxed mb-6">
@@ -516,6 +609,7 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );
