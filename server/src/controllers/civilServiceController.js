@@ -1,6 +1,75 @@
 const CivilServicePaper = require('../models/CivilServicePaper');
 const CivilServiceAttempt = require('../models/CivilServiceAttempt');
 const { GoogleGenAI } = require('@google/genai');
+const PDFDocument = require('pdfkit');
+
+function generateBrandedPaperPdf(paper) {
+  return new Promise((resolve) => {
+    const doc = new PDFDocument({ margin: 40, size: 'A4' });
+    const chunks = [];
+    doc.on('data', (c) => chunks.push(c));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+
+    const pageWidth = doc.page.width - 80;
+
+    const addWatermark = () => {
+      doc.save();
+      doc.rotate(-35, { origin: [doc.page.width / 2, doc.page.height / 2] });
+      doc.fillColor('#E2E8F0').opacity(0.35).font('Helvetica-Bold').fontSize(48)
+        .text('INTERVIU AI', 80, doc.page.height / 2 - 20, { align: 'center', width: doc.page.width });
+      doc.restore();
+      doc.opacity(1);
+    };
+
+    addWatermark();
+
+    // Header Banner
+    doc.rect(40, 35, pageWidth, 60).fill('#4F46E5');
+    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(17)
+      .text(paper.title, 40, 46, { width: pageWidth, align: 'center' });
+    doc.font('Helvetica').fontSize(9.5).fillColor('#E0E7FF')
+      .text(`Interviu AI  |  ${paper.questions.length} Questions  |  ${paper.durationMinutes || 60} Mins  |  +${paper.positiveMarks ?? 2} / -${paper.negativeMarks ?? 0.5}`, 40, 70, { width: pageWidth, align: 'center' });
+
+    let y = 112;
+
+    paper.questions.forEach((q, idx) => {
+      const estHeight = 50 + (q.options?.length || 4) * 18 + (q.explanation ? 24 : 0);
+      if (y + estHeight > doc.page.height - 45) {
+        doc.addPage();
+        addWatermark();
+        y = 40;
+      }
+
+      doc.fillColor('#1E293B').font('Helvetica-Bold').fontSize(10)
+        .text(`Q${idx + 1}. ${q.questionText}`, 40, y, { width: pageWidth });
+      y = doc.y + 6;
+
+      (q.options || []).forEach((opt, oIdx) => {
+        const isCorrect = oIdx === q.correctOptionIndex;
+        const label = String.fromCharCode(65 + oIdx);
+        if (isCorrect) {
+          doc.rect(44, y - 2, pageWidth - 8, 16).fill('#ECFDF5');
+          doc.fillColor('#047857').font('Helvetica-Bold').fontSize(9.2)
+            .text(`${label}. ${opt}   [Correct]`, 50, y, { width: pageWidth - 20 });
+        } else {
+          doc.fillColor('#334155').font('Helvetica').fontSize(9.2)
+            .text(`${label}. ${opt}`, 50, y, { width: pageWidth - 20 });
+        }
+        y = doc.y + 3;
+      });
+
+      if (q.explanation) {
+        doc.fillColor('#64748B').font('Helvetica-Oblique').fontSize(8.5)
+          .text(`Explanation: ${q.explanation}`, 50, y + 2, { width: pageWidth - 16 });
+        y = doc.y + 4;
+      }
+
+      y += 10;
+    });
+
+    doc.end();
+  });
+}
 
 // GET /api/civil-services/papers?exam=UPSC&stage=PRELIMS&category=PYQ&subject=Polity
 exports.getPapers = async (req, res) => {
@@ -51,14 +120,25 @@ exports.getPaperById = async (req, res) => {
 exports.getPaperPdf = async (req, res) => {
   try {
     const paper = await CivilServicePaper.findOne({ _id: req.params.id, active: true })
-      .select('+pdfData pdfUrl pdfFileName pdfMimeType hasPdf');
+      .select('+pdfData pdfUrl pdfFileName pdfMimeType hasPdf title questions durationMinutes positiveMarks negativeMarks');
 
-    if (!paper || (!paper.hasPdf && !paper.pdfUrl)) {
+    if (!paper || (!paper.hasPdf && !paper.pdfUrl && !(paper.questions && paper.questions.length > 0))) {
       return res.status(404).json({ success: false, message: 'PDF not found for this paper' });
     }
 
     const isDownload = req.query.download === 'true';
-    const fileName = paper.pdfFileName || 'document.pdf';
+    const fileName = paper.pdfFileName || `${paper.title.replace(/[^a-z0-9]/gi, '_')}.pdf`;
+
+    // If paper has structured MCQs, dynamically generate our own branded Interviu AI PDF
+    if (Array.isArray(paper.questions) && paper.questions.length > 0) {
+      const brandedBuf = await generateBrandedPaperPdf(paper);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        `${isDownload ? 'attachment' : 'inline'}; filename="${fileName}"`
+      );
+      return res.send(brandedBuf);
+    }
 
     if (paper.pdfData) {
       res.setHeader('Content-Type', paper.pdfMimeType || 'application/pdf');
