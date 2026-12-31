@@ -11,7 +11,7 @@ interface PrelimsTestEngineProps {
   onExit: () => void;
 }
 
-type Phase = 'INSTRUCTIONS' | 'EXAM' | 'REPORT';
+type Phase = 'INSTRUCTIONS' | 'ENV_CHECK' | 'EXAM' | 'REPORT';
 
 export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onExit }) => {
   const questions = paper.questions || [];
@@ -50,6 +50,13 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
       setCameraError('Camera access denied or unavailable. Please allow camera permission.');
     }
   };
+
+  useEffect(() => {
+    if (cameraReady && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => {});
+    }
+  }, [cameraReady, phase]);
 
   useEffect(() => {
     return () => {
@@ -229,106 +236,145 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
     return `${h > 0 ? String(h).padStart(2, '0') + ':' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  // 1. INSTRUCTIONS SCREEN
+  // 1. INSTRUCTIONS SCREEN (Full-screen overlay, no sidebar)
   if (phase === 'INSTRUCTIONS') {
     return (
-      <div className="max-w-3xl mx-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm">
-        <button
-          onClick={onExit}
-          className="inline-flex items-center gap-2 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-white mb-6"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Papers
-        </button>
+      <div className="fixed inset-0 z-[1200] bg-zinc-50 dark:bg-zinc-950 overflow-y-auto p-4 sm:p-8">
+        <div className="max-w-3xl mx-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+          <button
+            onClick={onExit}
+            className="inline-flex items-center gap-2 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-white mb-6"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Papers
+          </button>
 
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-white mb-2">{paper.title}</h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">
-          Please read the examination instructions carefully before starting.
-        </p>
+          <h1 className="text-2xl font-bold text-zinc-900 dark:text-white mb-2">{paper.title}</h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">
+            Please read the examination instructions carefully before proceeding.
+          </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700">
-            <div className="text-xs text-zinc-500">Total Questions</div>
-            <div className="text-xl font-bold text-zinc-900 dark:text-white">{questions.length}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+            <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700">
+              <div className="text-xs text-zinc-500">Total Questions</div>
+              <div className="text-xl font-bold text-zinc-900 dark:text-white">{questions.length}</div>
+            </div>
+            <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700">
+              <div className="text-xs text-zinc-500">Allotted Time</div>
+              <div className="text-xl font-bold text-zinc-900 dark:text-white">{paper.durationMinutes} mins</div>
+            </div>
+            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
+              <div className="text-xs text-emerald-600 dark:text-emerald-400">Correct Answer</div>
+              <div className="text-xl font-bold text-emerald-700 dark:text-emerald-300">+{paper.positiveMarks}</div>
+            </div>
+            <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900">
+              <div className="text-xs text-rose-600 dark:text-rose-400">Negative Marking</div>
+              <div className="text-xl font-bold text-rose-700 dark:text-rose-300">-{paper.negativeMarks}</div>
+            </div>
           </div>
-          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700">
-            <div className="text-xs text-zinc-500">Allotted Time</div>
-            <div className="text-xl font-bold text-zinc-900 dark:text-white">{paper.durationMinutes} mins</div>
+
+          <div className="space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300 bg-zinc-50 dark:bg-zinc-800/40 p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 mb-6">
+            <p>• Each question has 4 options with only one correct answer.</p>
+            <p>• The countdown timer at the top right will auto-submit your test when time expires.</p>
+            <p>• Use <strong>Mark for Review</strong> to flag questions you want to revisit before final submission.</p>
+            <p>• Use <strong>Clear Response</strong> to deselect an already chosen option.</p>
+            <p>• <strong>Proctoring Active:</strong> Tab switching, minimizing, or exiting fullscreen will trigger a 90s warning.</p>
           </div>
-          <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
-            <div className="text-xs text-emerald-600 dark:text-emerald-400">Correct Answer</div>
-            <div className="text-xl font-bold text-emerald-700 dark:text-emerald-300">+{paper.positiveMarks}</div>
-          </div>
-          <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900">
-            <div className="text-xs text-rose-600 dark:text-rose-400">Negative Marking</div>
-            <div className="text-xl font-bold text-rose-700 dark:text-rose-300">-{paper.negativeMarks}</div>
-          </div>
+
+          <label className="flex items-start gap-3 cursor-pointer mb-6 select-none">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className="mt-1 w-4 h-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            <span className="text-sm text-zinc-700 dark:text-zinc-300">
+              I have read and understood all the instructions and negative marking rules.
+            </span>
+          </label>
+
+          <button
+            disabled={!agreed || questions.length === 0}
+            onClick={() => setPhase('ENV_CHECK')}
+            className="w-full sm:w-auto px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
+          >
+            {questions.length === 0 ? 'No Questions Available' : 'Next: Environment Check'}
+          </button>
         </div>
+      </div>
+    );
+  }
 
-        <div className="space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300 bg-zinc-50 dark:bg-zinc-800/40 p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 mb-5">
-          <p>• Each question has 4 options with only one correct answer.</p>
-          <p>• The countdown timer at the top right will auto-submit your test when time expires.</p>
-          <p>• Use <strong>Mark for Review</strong> to flag questions you want to revisit before final submission.</p>
-          <p>• Use <strong>Clear Response</strong> to deselect an already chosen option.</p>
-          <p>• <strong>Proctoring Active:</strong> Tab switching, minimizing, or exiting fullscreen will be recorded as a warning.</p>
-        </div>
+  // 1B. ENVIRONMENT & CAMERA CHECK SCREEN
+  if (phase === 'ENV_CHECK') {
+    return (
+      <div className="fixed inset-0 z-[1200] bg-zinc-50 dark:bg-zinc-950 overflow-y-auto p-4 sm:p-8">
+        <div className="max-w-3xl mx-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+          <button
+            onClick={() => setPhase('INSTRUCTIONS')}
+            className="inline-flex items-center gap-2 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Instructions
+          </button>
 
-        <div className="grid sm:grid-cols-2 gap-4 mb-6 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800">
-          <div className="space-y-2.5 text-xs font-medium">
-            <div className="text-sm font-bold text-zinc-900 dark:text-white">System & Proctoring Check</div>
-            <div className={`flex items-center gap-2 ${isOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}`}>
-              <Wifi className="w-4 h-4" /> Network: {isOnline ? 'Connected (Stable)' : 'Offline'}
-            </div>
-            <div className={`flex items-center gap-2 ${cameraReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
-              <Camera className="w-4 h-4" /> Camera: {cameraReady ? 'Verified & Active' : 'Not Verified Yet'}
-            </div>
-            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-              <ShieldAlert className="w-4 h-4" /> Fullscreen & Tab Proctoring: Ready
-            </div>
-            {!cameraReady && (
-              <button
-                type="button"
-                onClick={startCameraCheck}
-                className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
-              >
-                <Camera className="w-3.5 h-3.5" /> Verify Camera
-              </button>
-            )}
-            {cameraError && <p className="text-rose-500 text-xs">{cameraError}</p>}
+          <div>
+            <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">Environment & Proctoring Check</h1>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+              Verify your network and camera before entering the proctored examination room.
+            </p>
           </div>
-          <div className="flex items-center justify-center bg-zinc-900 rounded-xl overflow-hidden h-36 border border-zinc-700">
-            {cameraReady ? (
-              <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
-            ) : (
-              <div className="text-center text-zinc-400 text-xs px-4">
-                <Camera className="w-6 h-6 mx-auto mb-1 opacity-60" />
-                Click "Verify Camera" to preview webcam
+
+          <div className="grid sm:grid-cols-2 gap-5 p-5 rounded-xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800">
+            <div className="space-y-3 text-xs font-medium">
+              <div className="text-sm font-bold text-zinc-900 dark:text-white">System Checks</div>
+              <div className={`flex items-center gap-2 ${isOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}`}>
+                <Wifi className="w-4 h-4" /> Network: {isOnline ? 'Connected (Stable)' : 'Offline'}
               </div>
-            )}
+              <div className={`flex items-center gap-2 ${cameraReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                <Camera className="w-4 h-4" /> Camera: {cameraReady ? 'Verified & Active' : 'Not Verified Yet'}
+              </div>
+              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                <ShieldAlert className="w-4 h-4" /> Fullscreen & Tab Proctoring: Ready
+              </div>
+              {!cameraReady && (
+                <button
+                  type="button"
+                  onClick={startCameraCheck}
+                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                >
+                  <Camera className="w-3.5 h-3.5" /> Verify Camera
+                </button>
+              )}
+              {cameraError && <p className="text-rose-500 text-xs">{cameraError}</p>}
+            </div>
+
+            <div className="relative flex items-center justify-center bg-zinc-900 rounded-xl overflow-hidden h-44 border border-zinc-700">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className={cameraReady ? 'w-full h-full object-cover' : 'hidden'}
+              />
+              {!cameraReady && (
+                <div className="text-center text-zinc-400 text-xs px-4">
+                  <Camera className="w-6 h-6 mx-auto mb-1 opacity-60" />
+                  Click "Verify Camera" to preview webcam
+                </div>
+              )}
+            </div>
           </div>
+
+          <button
+            disabled={!isOnline}
+            onClick={() => {
+              document.documentElement.requestFullscreen?.().catch(() => {});
+              setPhase('EXAM');
+            }}
+            className="w-full sm:w-auto px-8 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold transition-colors"
+          >
+            Proceed & Start Proctored Exam
+          </button>
         </div>
-
-        <label className="flex items-start gap-3 cursor-pointer mb-6 select-none">
-          <input
-            type="checkbox"
-            checked={agreed}
-            onChange={(e) => setAgreed(e.target.checked)}
-            className="mt-1 w-4 h-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500"
-          />
-          <span className="text-sm text-zinc-700 dark:text-zinc-300">
-            I have read and understood all the instructions and negative marking rules. I am ready to begin the examination.
-          </span>
-        </label>
-
-        <button
-          disabled={!agreed || questions.length === 0}
-          onClick={() => {
-            document.documentElement.requestFullscreen?.().catch(() => {});
-            setPhase('EXAM');
-          }}
-          className="w-full sm:w-auto px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
-        >
-          {questions.length === 0 ? 'No Questions Available' : 'Proceed & Start Exam'}
-        </button>
       </div>
     );
   }
