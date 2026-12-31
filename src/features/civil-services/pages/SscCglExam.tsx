@@ -196,7 +196,7 @@ export const SscCglExam: React.FC = () => {
       {activeTab === 'PYQ' && (
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex flex-wrap gap-1.5">
-            {['ALL', '2024', '2023', '2022', '2021', '2020'].map((yr) => (
+            {['ALL', '2026', '2025', '2024', '2023', '2022', '2021', '2020'].map((yr) => (
               <button
                 key={yr}
                 onClick={() => setSelectedYear(yr)}
