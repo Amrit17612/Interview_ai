@@ -42,6 +42,7 @@ export const SscCglExam: React.FC = () => {
   const [activeTestPaper, setActiveTestPaper] = useState<CivilServicePaper | null>(null);
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
   const [pdfTitle, setPdfTitle] = useState<string>('');
+  const [inlineSyllabusUrl, setInlineSyllabusUrl] = useState<string | null>(null);
   const [attempts, setAttempts] = useState<any[]>([]);
   const [bookmarks, setBookmarks] = useState<any[]>([]);
 
@@ -79,7 +80,15 @@ export const SscCglExam: React.FC = () => {
             category: activeTab,
             subject: activeTab === 'SUBJECT_WISE' ? selectedSubject : undefined,
           });
-          if (mounted) setPapers(data);
+          if (mounted) {
+            setPapers(data);
+            if (activeTab === 'SYLLABUS' && data.length > 0 && data[0].hasPdf) {
+              const url = await civilServiceService.fetchPdfBlobUrl(data[0]._id, false);
+              if (mounted) setInlineSyllabusUrl(url);
+            } else if (mounted) {
+              setInlineSyllabusUrl(null);
+            }
+          }
         }
       } catch (err) {
         console.error('Failed to load SSC CGL data:', err);
@@ -327,6 +336,25 @@ export const SscCglExam: React.FC = () => {
             ))}
           </div>
         )
+      ) : activeTab === 'SYLLABUS' && papers.length > 0 && inlineSyllabusUrl ? (
+        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-800/40">
+            <h3 className="font-bold text-zinc-900 dark:text-white text-sm sm:text-base">
+              {papers[0].title}
+            </h3>
+            <button
+              onClick={() => handleDownloadPdf(papers[0])}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm"
+            >
+              <Download className="w-4 h-4" /> Download PDF
+            </button>
+          </div>
+          <iframe
+            src={inlineSyllabusUrl}
+            title={papers[0].title}
+            className="w-full h-[78vh] border-0"
+          />
+        </div>
       ) : papers.length === 0 ? (
         <div className="text-center py-16 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl">
           <FileText className="w-10 h-10 text-zinc-400 mx-auto mb-3" />
