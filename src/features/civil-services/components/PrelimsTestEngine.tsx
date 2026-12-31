@@ -71,6 +71,9 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
     if (submittedRef.current) return;
     submittedRef.current = true;
     setSubmitting(true);
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
     try {
       const formattedAnswers = questions.map((_, idx) => ({
         questionIndex: idx,
@@ -199,7 +202,10 @@ export const PrelimsTestEngine: React.FC<PrelimsTestEngineProps> = ({ paper, onE
 
         <button
           disabled={!agreed || questions.length === 0}
-          onClick={() => setPhase('EXAM')}
+          onClick={() => {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+            setPhase('EXAM');
+          }}
           className="w-full sm:w-auto px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
         >
           {questions.length === 0 ? 'No Questions Available' : 'Proceed & Start Exam'}
